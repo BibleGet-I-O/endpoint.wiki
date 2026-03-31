@@ -35,7 +35,7 @@ The book number assignment (1-73) never changes between editions. A Protestant e
 |------|-------------------|---------------------|
 | Daniel (34) | 14 | 12 |
 | Esther (19) | 10-16 (varies by edition) | 10 |
-| Baruch (32) | 5-6 (varies) | (absent) |
+| Baruch (32) | 6 | (absent) |
 
 ### The `canon` Column
 
@@ -48,14 +48,7 @@ This allows client applications to filter or adapt their behavior based on the e
 
 ## Baruch and the Letter of Jeremiah
 
-Baruch (book 32) has a variable chapter count across Catholic editions:
-
-| Chapters | Editions | Notes |
-|----------|----------|-------|
-| 6 | CEI2008, NABRE, NVBSE, VGCL, BLPD | Chapter 6 = Letter of Jeremiah |
-| 5 | (legacy DRB) | Letter of Jeremiah was not included |
-
-The standard going forward is 6 chapters, with chapter 6 being the Letter of Jeremiah. Some older sources separate the Letter of Jeremiah as a standalone book, but the BibleGet schema treats it as Baruch chapter 6.
+Baruch (book 32) has 6 chapters in all Catholic editions (CEI2008, NABRE, NVBSE, VGCL, DRB, BLPD). Chapter 6 is the Letter of Jeremiah. Some older sources separate the Letter of Jeremiah as a standalone book, but the BibleGet schema treats it as Baruch chapter 6.
 
 ## Daniel's Deuterocanonical Additions
 
