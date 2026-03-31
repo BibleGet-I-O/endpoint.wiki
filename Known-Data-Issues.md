@@ -48,3 +48,7 @@ NVBSE Jeremiah has two chapters with skipped verse numbers:
 - Chapter 51: 63 verses stored but `MAX(verse) = 64` (one verse number skipped)
 
 These gaps need investigation to determine whether they are data import errors or intentional omissions in the Nova Vulgata critical text.
+
+## BLPD: Job Truncated at 41 Chapters
+
+The BLPD table has only 41 chapters and 1,056 verses for Job (book 22), compared to 42 chapters and ~1,070 verses in all other editions. This appears to be a data import issue. See [[Other Textual Divergences]].
