@@ -73,9 +73,9 @@ CREATE TABLE versions_available (
 );
 ```
 
-The `sigla` column (primary key) stores the version abbreviation (e.g., `DRB`, `CEI2008`). This abbreviation doubles as the table name for that edition's verse data.
+The `sigla` column (primary key) stores the version acronym (e.g., `DRB`, `CEI2008`). This acronym doubles as the table name for that edition's verse data.
 
-> **Note:** The column name `sigla` is an Italian/Latin term meaning "abbreviation". A refactoring to the English term `abbreviation` is tracked in the repository issues.
+> **Note:** The column name `sigla` is an Italian/Latin term meaning "acronym". A refactoring to the English term `acronym` is tracked in the repository issues.
 
 ## Index Metadata Table
 
