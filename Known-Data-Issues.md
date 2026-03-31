@@ -36,3 +36,15 @@ Different editions use different conventions for the `verseequiv` column when no
 - NABRE, VGCL, DRB: `NULL`
 
 This affects queries that filter on `verseequiv`. The standard going forward should be `NULL` for absent sub-verses. Queries should use `(verseequiv IS NULL OR verseequiv = '')` for compatibility with both conventions.
+
+## BLPD: Jeremiah Truncated at Chapter 50
+
+The BLPD table has only 50 chapters for Jeremiah (1,268 verses) instead of the expected 52. Chapters 51 (Oracle against Babylon, 64 verses) and 52 (Historical appendix, 34 verses) are missing entirely. The printed BLPD includes the complete text, so this is a data import issue. See [[Jeremiah Textual Traditions]].
+
+## NVBSE: Jeremiah Verse Gaps
+
+NVBSE Jeremiah has two chapters with skipped verse numbers:
+- Chapter 25: 37 verses stored but `MAX(verse) = 38` (one verse number skipped)
+- Chapter 51: 63 verses stored but `MAX(verse) = 64` (one verse number skipped)
+
+These gaps need investigation to determine whether they are data import errors or intentional omissions in the Nova Vulgata critical text.

@@ -13,6 +13,7 @@ Technical documentation for the BibleGet I/O API, focusing on the standardized d
 - [[Bible Editions]] -- Inventory of all editions with their language, canon, and structural traits
 - [[Esther Greek and Hebrew Variants]] -- Aligning the Septuagint additions across editions
 - [[Daniel Deuterocanonical Additions]] -- Prayer of Azariah, Susanna, Bel and the Dragon across editions
+- [[Jeremiah Textual Traditions]] -- MT vs LXX divergences, current state, and future alignment strategy
 - [[Lettered Sub-Verses]] -- Handling verse subdivisions (`verseequiv`) across editions
 - [[Deuterocanonical Books]] -- Catholic vs Protestant canon differences in the schema
 - [[Psalms Numbering]] -- Vulgate vs Hebrew numbering and the chapter-swap mapping
