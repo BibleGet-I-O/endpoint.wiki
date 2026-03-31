@@ -59,12 +59,14 @@ The standard going forward is 6 chapters, with chapter 6 being the Letter of Jer
 
 ## Daniel's Deuterocanonical Additions
 
-Daniel's extra material in Catholic editions is stored as part of the unified chapter structure, not as Greek/Hebrew variants:
+Daniel's extra material in Catholic editions is stored as part of the unified chapter structure, not as Greek/Hebrew variants. The additions create the most complex verse-numbering divergence in the API after Esther:
 
-| Content | Location |
-|---------|----------|
-| Prayer of Azariah and Song of the Three Young Men | Within chapter 3 (verses 24-90 in some numberings) |
-| Susanna | Chapter 13 |
-| Bel and the Dragon | Chapter 14 |
+| Content | Catholic Location | Impact |
+|---------|-------------------|--------|
+| Prayer of Azariah + Song of the Three Young Men | Chapter 3, v24-90 | Chapter 3 has 100 verses (Catholic) vs 30 (Protestant); causes a ch3/ch4 boundary shift |
+| Susanna | Chapter 13 | Entire chapter absent in Protestant editions |
+| Bel and the Dragon | Chapter 14 | Entire chapter absent in Protestant editions |
 
 No `verseorigin` distinction is used -- the additions are simply part of the text. This differs from Esther, where Greek additions are explicitly tagged.
+
+See [[Daniel Deuterocanonical Additions]] for the full verse mapping, cross-edition differences, and alignment strategy.
