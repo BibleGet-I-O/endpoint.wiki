@@ -4,7 +4,7 @@ The BibleGet API currently serves the following Bible editions. Each edition is 
 
 ## Edition Inventory
 
-| Sigla | Full Name | Year | Language | Canon | Copyright | Total Verses |
+| Abbreviation | Full Name | Year | Language | Canon | Copyright | Total Verses |
 |-------|-----------|------|----------|-------|-----------|-------------|
 | CEI2008 | Conferenza Episcopale Italiana | 2008 | Italian (`it`) | Catholic | Yes | 35,668 |
 | NABRE | New American Bible - Revised Edition | 2011 | English (`en`) | Catholic | Yes | 35,703 |

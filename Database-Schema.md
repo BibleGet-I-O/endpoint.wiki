@@ -54,6 +54,29 @@ The composite unique key `(book, chapter, verse, verseequiv, verseorigin)` is th
 
 See [[Unique Verse Identification]] for the rationale and edge cases.
 
+## Versions Registry Table
+
+The `versions_available` table is the central registry of all Bible editions:
+
+```sql
+CREATE TABLE versions_available (
+    sigla            VARCHAR(10)                     NOT NULL PRIMARY KEY,
+    fullname         VARCHAR(150)                    NOT NULL,
+    year             INT(4)                          NOT NULL,
+    language         VARCHAR(50)                     NOT NULL,
+    copyright        TINYINT(1)                      NOT NULL,
+    copyright_holder VARCHAR(255)                    NOT NULL,
+    imprimatur       TINYINT(1)                      NOT NULL,
+    canon            ENUM('CATHOLIC','PROTESTANT')   DEFAULT NULL,
+    notes            VARCHAR(1500)                   NOT NULL,
+    type             ENUM('BIBLE','LITERATURE')      NOT NULL DEFAULT 'BIBLE'
+);
+```
+
+The `sigla` column (primary key) stores the version abbreviation (e.g., `DRB`, `CEI2008`). This abbreviation doubles as the table name for that edition's verse data.
+
+> **Note:** The column name `sigla` is an Italian/Latin term meaning "abbreviation". A refactoring to the English term `abbreviation` is tracked in the repository issues.
+
 ## Index Metadata Table
 
 See [[Index Tables]] for the full specification.
