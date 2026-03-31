@@ -1,0 +1,108 @@
+# Bible Editions
+
+The BibleGet API currently serves the following Bible editions. Each edition is stored in its own table pair (`{SIGLA}` + `{SIGLA}_idx`) following the [[Database Schema]].
+
+## Edition Inventory
+
+| Sigla | Full Name | Year | Language | Canon | Copyright | Total Verses |
+|-------|-----------|------|----------|-------|-----------|-------------|
+| CEI2008 | Conferenza Episcopale Italiana | 2008 | Italian (`it`) | Catholic | Yes | 35,668 |
+| NABRE | New American Bible - Revised Edition | 2011 | English (`en`) | Catholic | Yes | 35,703 |
+| DRB | Douay-Rheims Challoner Revision | 1752 | English (`en`) | Catholic | No | 35,119* |
+| NVBSE | Nova Vulgata - Bibliorum Sacrorum Editio | 1979 | Latin (`la`) | Catholic | No | 35,855 |
+| VGCL | Vulgata Clementina | 1592 | Latin (`la`) | Catholic | No | 36,070 |
+| BLPD | Libro del Pueblo de Dios | 2015 | Spanish (`es`) | Catholic | Yes | 35,302 |
+| LUZZI | Riveduta - Luzzi | 1924 | Italian (`it`) | Protestant | No | 31,094 |
+
+\* DRB total as of the original import; see notes below.
+
+## Structural Traits per Edition
+
+### Book Count
+
+| Canon | Books | Missing BibleGet Numbers |
+|-------|-------|------------------------|
+| Catholic | 73 | (none) |
+| Protestant | 66 | 17, 18, 20, 21, 27, 28, 32 (Tobit, Judith, 1-2 Maccabees, Wisdom, Sirach, Baruch) |
+
+### Esther Pattern
+
+How each edition handles the Greek additions to Esther:
+
+| Pattern | Editions | Esther Chapters | idx Chapters | Description |
+|---------|----------|-----------------|--------------|-------------|
+| **Parallel** | CEI2008, NABRE, NVBSE | 1-10 (each with GREEK + HEBREW) | 20 | Greek and Hebrew are parallel versions of the same 10 chapters |
+| **Supplementary** | VGCL, DRB | 1-10 (GREEK + HEBREW) + 11-16 (GREEK only) | 16 | Greek additions stored as additional chapters 11-16 |
+| **Hebrew only** | BLPD, LUZZI | 1-10 (HEBREW or no origin marker) | 10 | No Greek additions |
+
+See [[Esther Greek and Hebrew Variants]] for full details.
+
+### Daniel Chapters
+
+| Editions | Chapters | Notes |
+|----------|----------|-------|
+| All Catholic editions | 14 | Includes deuterocanonical additions: Prayer of Azariah (within ch 3), Susanna (ch 13), Bel and the Dragon (ch 14) |
+| LUZZI (Protestant) | 12 | No deuterocanonical additions |
+
+Daniel does NOT use `verseorigin` in any edition -- the deuterocanonical additions are stored as part of the unified text, not as Greek/Hebrew variants.
+
+### Baruch Chapters
+
+| Editions | Chapters | Notes |
+|----------|----------|-------|
+| CEI2008, NABRE, NVBSE, VGCL, BLPD | 6 | Chapter 6 = Letter of Jeremiah |
+| DRB (original) | 5 | Letter of Jeremiah was missing |
+| LUZZI | (absent) | Protestant canon excludes Baruch entirely |
+
+### Psalms Numbering
+
+| Editions | Numbering System | Psalm Count |
+|----------|-----------------|-------------|
+| CEI2008, NABRE, BLPD, LUZZI | Hebrew / Masoretic | 150 |
+| VGCL, DRB, NVBSE | Vulgate / Septuagint | 150 |
+
+Both systems have 150 Psalms, but the numbering differs between Psalm 9 and Psalm 147. See [[Psalms Numbering]] for the mapping.
+
+## Per-Edition Notes
+
+### CEI2008 (Italian)
+- The reference "good" edition for schema validation
+- Esther uses the **parallel** pattern with full Greek/Hebrew coverage
+- Has 20 Esther chapters in its idx (10 Hebrew + 10 Greek)
+- `verseequiv` is empty string `''` (not NULL) when no sub-verse applies
+
+### NABRE (English)
+- Follows the same parallel Esther pattern as CEI2008
+- Esther Greek additions use lettered section references (A:1 through F:11) in `versedescr`
+- Job has lettered sub-verses (33:20a/20b, 41:14a/14b) -- one of the few non-Esther uses of `verseequiv`
+
+### NVBSE (Latin)
+- Nova Vulgata, the modern critical edition of the Latin Bible
+- Parallel Esther pattern (same as CEI2008)
+- Has lettered sub-verses in 1 Samuel (4:18a/18b) and Ezekiel (40:42a/42b, 40:43a/43b)
+- idx table has not yet been generated -- requires `generate_bible_idx('NVBSE', 'NVBSE_idx', 'LATIN')`
+
+### VGCL (Latin)
+- Vulgata Clementina, the traditional Latin Vulgate
+- Supplementary Esther pattern: ch 1-10 (Hebrew + Greek base) plus ch 11-16 (Greek additions)
+- Cross-references in `versedescr` use Vulgate chapter:verse numbering (e.g., `11:2`, `16:24`)
+- Uses Vulgate Psalm numbering
+
+### DRB (English)
+- Douay-Rheims with Challoner's revision, based on the Latin Vulgate
+- Same supplementary Esther pattern as VGCL
+- Same Vulgate Psalm numbering as VGCL
+- Cross-reference pattern in `versedescr` matches VGCL
+
+### BLPD (Spanish)
+- Libro del Pueblo de Dios
+- Hebrew-only Esther (no Greek additions in the data)
+- Has lettered sub-verses scattered across Judges, Proverbs, Hosea, and Matthew
+- Note: The original publication includes Greek Esther additions as supplemental sections; these have not yet been imported
+
+### LUZZI (Italian, Protestant)
+- Only Protestant edition in the API
+- 66 books (no deuterocanonical books)
+- Daniel has 12 chapters (no Susanna, no Bel and the Dragon)
+- No verseorigin or verseequiv usage
+- idx table has a non-standard `book_consecutive` auto-increment column

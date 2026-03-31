@@ -1,0 +1,72 @@
+# Lettered Sub-Verses
+
+Some verses in certain Bible editions are subdivided into lettered parts (e.g., verse 1a, 1b, 1c). These subdivisions are stored in the `verseequiv` column and are distinct from the integer `verse` column used for ordering.
+
+## How Sub-Verses Work
+
+```
+verse = 1,  verseequiv = NULL   →  display as "verse 1"      (base verse)
+verse = 1,  verseequiv = '1a'   →  display as "verse 1a"     (sub-verse)
+verse = 1,  verseequiv = '1b'   →  display as "verse 1b"     (sub-verse)
+verse = 3,  verseequiv = NULL   →  display as "verse 3"      (next base verse)
+```
+
+- `verse` (INT) is used for **ordering** -- sub-verses share their parent's verse number
+- `verseequiv` (VARCHAR) is used for **display** -- clients should show this label when present
+- Sub-verses are part of the `bcv` unique key, so `(book, chapter, verse=1, verseequiv='1a')` is a distinct row
+
+## Lettering Conventions
+
+All editions skip the letter **j** in their sequences:
+```
+a, b, c, d, e, f, g, h, i, k, l, m, n, o, p, q, r, s, t, u, v, x, y, z
+```
+
+When the single-letter alphabet is exhausted (rare), double letters are used:
+```
+... x, y, z, aa, bb, cc, dd, ee, ff
+```
+
+This occurs in Esther chapter 4, verse 17, which has additions from 17a through 17ff (covering the prayers of Mordecai and Esther).
+
+## Editions Using Sub-Verses
+
+### Esther (book 19) -- All Catholic editions with Greek additions
+
+This is by far the most common use of sub-verses. See [[Esther Greek and Hebrew Variants]] for full details.
+
+| Edition | Sub-verse usage in Esther |
+|---------|--------------------------|
+| CEI2008 | Chapters 1-10 GREEK: lettered additions (1a-1r, 13a-13g, 17a-17ff, etc.) |
+| NABRE | Same pattern as CEI2008 |
+| NVBSE | Chapters 1-10 GREEK: fewer additions than CEI2008 (1a-1k for ch1) |
+| VGCL | Chapters 1-10 GREEK: same additions, with `versedescr` cross-references |
+| DRB | Same pattern as VGCL |
+
+### Non-Esther Sub-Verses
+
+A few editions have occasional sub-verses in other books:
+
+| Edition | Book | Location | Sub-verses |
+|---------|------|----------|------------|
+| **NABRE** | Job (22) | 33:20, 41:14 | 20a/20b, 14a/14b |
+| **NVBSE** | 1 Samuel (13) | 4:18 | 18a/18b |
+| **NVBSE** | Ezekiel (33) | 40:42, 40:43 | 42a/42b, 43a/43b |
+| **BLPD** | Judges (11) | 9:17, 11:25 | 17a/17b, 25b |
+| **BLPD** | Proverbs (22) | 14:14, 24:16 | 14a, 16a/16b |
+| **BLPD** | Hosea (29) | 7:8, 7:9 | 8a/8b, 9a/9b |
+| **BLPD** | Matthew (38) | 1:1 | 1b/1c |
+
+These are rare but must be handled correctly by the unique key and by client applications.
+
+## Impact on Index Tables
+
+Lettered sub-verses are **not counted separately** in the `{VERSION}_idx` table. The `verses_count` and `verses_last` columns reflect only base verse numbers. A chapter with verses 1 (including 1a-1r), 2, 3 has `verses_count = 3` and `verses_last = 3`.
+
+## Impact on Verse Ordering
+
+When displaying verses, the correct order is determined by:
+1. `verseID` (auto-increment primary key) -- the definitive insertion order
+2. Or equivalently: `verse` ASC, then `verseequiv` ASC (with NULL sorting before lettered values)
+
+Client applications should never sort by `verseequiv` alphabetically as a primary sort, since `'10a'` would sort before `'2a'` in string comparison but after it numerically.
