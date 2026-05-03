@@ -1,6 +1,6 @@
 # Other Textual Divergences (MT vs LXX)
 
-Beyond the major cases of [[Esther Greek and Hebrew Variants|Esther]], [[Daniel Deuterocanonical Additions|Daniel]], and [[Jeremiah Textual Traditions|Jeremiah]], several other biblical books show significant divergence between their Hebrew Masoretic Text (MT) and Greek Septuagint (LXX) forms. The Dead Sea Scrolls confirmed that many LXX divergences reflect genuinely different Hebrew source texts (*Vorlage*), not just translator liberties.
+Beyond the major cases of [[Esther|Esther Greek and Hebrew Variants]], [[Daniel|Daniel Deuterocanonical Additions]], and [[Jeremiah|Jeremiah Textual Traditions]], several other biblical books show significant divergence between their Hebrew Masoretic Text (MT) and Greek Septuagint (LXX) forms. The Dead Sea Scrolls confirmed that many LXX divergences reflect genuinely different Hebrew source texts (*Vorlage*), not just translator liberties.
 
 This page documents the known divergences, their current representation in the BibleGet database, and the alignment implications for the API.
 
@@ -135,6 +135,6 @@ For all books listed on this page, the current approach is **implicit alignment*
 
 3. **BLPD Job** needs investigation -- the missing chapter (41 instead of 42) is likely a data import error.
 
-4. **If LXX-based editions are added** in the future, the same approach recommended for [[Jeremiah Textual Traditions|Jeremiah]] should apply: store them as separate edition tables rather than attempting `verseorigin` merging, since the structural differences (section reordering in Proverbs, narrative omissions in 1 Samuel, tabernacle reorganization in Exodus) are too fundamental for verse-level tracking.
+4. **If LXX-based editions are added** in the future, the same approach recommended for [[Jeremiah|Jeremiah Textual Traditions]] should apply: store them as separate edition tables rather than attempting `verseorigin` merging, since the structural differences (section reordering in Proverbs, narrative omissions in 1 Samuel, tabernacle reorganization in Exodus) are too fundamental for verse-level tracking.
 
 5. **The `verseorigin` column should remain reserved for Esther**, where the Greek and Hebrew traditions are genuinely parallel alternative texts of the same narrative. For all other books, the divergences are better described as "different editions of the text" rather than "parallel traditions within a single edition."
