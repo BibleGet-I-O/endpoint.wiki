@@ -22,3 +22,8 @@ Technical documentation for the BibleGet I/O API, focusing on the standardized d
 ### Reference
 - [[Book Numbering]] -- The 1-73 book numbering system and section groupings
 - [[Stored Procedures]] -- Reusable routines for index generation and data maintenance
+
+### Search Endpoints
+- [[Search Endpoints]] -- Overview of `/v3/search`, `/v3/search/keyword`, `/v3/search/semantic`, `/v3/search/similar`
+- [[Keyword Search Match Modes]] -- The `match` parameter on `/v3/search/keyword`: `fulltext`, `boolean`, `exact`
+- [[Search Response Shape]] -- The shared per-row schema, including `score` and `canonical_order`
