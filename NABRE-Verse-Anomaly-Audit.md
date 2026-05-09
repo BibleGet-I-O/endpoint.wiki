@@ -35,7 +35,7 @@ All 8 rows have **identical `text`** in both tables — nothing was changed duri
 These split into two patterns:
 
 - **Sub-verse markers** (7 rows: `16a`, `16b`, `20a`, `20b`, `21c`, `9b`, `10b` — all in Sirach 41 and 47). NABRE editorially divides what other editions render as a single verse. The right home for these markers is the `verseequiv` column (matching how DRB/VGCL Esther 1:1 stores `'1a'`, `'1b'`, … — full label including the verse number).
-- **Cross-chapter bridge** (1 row: Wisdom 11 `'12:1'`). The text "for your imperishable spirit is in all things!" is **Wisdom 12:1** in BLPD, CEI2008, and NVBSE. NABRE stored it at `chapter=11` with the verse field literally `'12:1'` — looks like an import mishap that preserved the cross-reference label as a string. There is currently no `Wis 12:1` row in NABRE chapter 12 (which jumps from a missing v.1 to v.2), so this row should be relocated to `chapter=12, verse=1`.
+- **Cross-chapter bridge** (1 row: Wisdom 11 `'12:1'`). The text "for your imperishable spirit is in all things!" is canonically **Wisdom 12:1** in BLPD, CEI2008, and NVBSE, but NABRE editorially places it at the end of chapter 11. We follow the same convention NABRE itself uses for Job 9:35-vs-10:1a: the row is stored as `chapter=11, verse=26` (the previous canonical verse), with `versedescr='12:1'` and `verseequiv='12:1'` recording the canonical citation.
 
 ## Anomalous rows: in NABRE_old only (2 rows) — verified relocated, not lost
 
@@ -43,19 +43,12 @@ These two NABRE_old rows have **no string-equal match** in NABRE, but the text h
 
 ### Job 10 v `'10:1'` — "I loathe my life."
 
-| location           | book | chapter | verse | verseID | text preview |
-|--------------------|-----:|--------:|-------|---------:|--------------|
-| `NABRE_old` (old)  |   22 |      10 | `10:1`| 15258    | "I loathe my life." |
-| `NABRE` (current)  |   22 |       9 | `35`  | 15154    | "I loathe my life." |
+| location           | book | chapter | verse | versedescr | verseequiv | verseID | text preview |
+|--------------------|-----:|--------:|-------|-----------|-----------|---------:|--------------|
+| `NABRE_old` (old)  |   22 |      10 | `10:1`| `NULL`    | `NULL`    | 15258    | "I loathe my life." |
+| `NABRE` (current)  |   22 |       9 | `35`  | `'10:1a'` | `'10:1a'` | 15154    | "I loathe my life." |
 
-In NABRE, this text is stored as `Job 9:35` — appearing **as a second row alongside the canonical `Job 9:35`**:
-
-```
-verseID 15153 | chapter=9 | verse=35 | "that I might speak without being afraid of him."
-verseID 15154 | chapter=9 | verse=35 | " I loathe my life."
-```
-
-The pair is unique-keyed only by `verseID`, so the canonical query `WHERE chapter=9 AND verse=35` returns both rows in chapter order. ✅ Text preserved. (Note: the duplicate `verse=35` without a `verseequiv` discriminator is a separate small inconsistency that probably warrants a follow-up, but is out of scope for this normalization.)
+NABRE editorially places this content at the end of chapter 9 (matching the printed NABRE and Bible Gateway's NABRE rendering, which footnote-explains: "10:1 *I loathe my life:* these words complete the thought of 9:35"). The `verse` is set to the previous canonical verse number (35) and the canonical citation `10:1a` is recorded in `versedescr` and `verseequiv`. The pair of rows at Wis 9:35 is distinguishable by `versedescr`/`verseequiv`/`verseID`. ✅ Text preserved, canonical citation recorded.
 
 ### John 8 v `'7:53'` — "Then each went to his own house,"
 
@@ -87,8 +80,14 @@ UPDATE "NABRE"
        verse      = regexp_replace(verse, '[a-z]+$', '')
  WHERE verse ~ '^[0-9]+[a-z]+$';
 
--- 1 bridge row: Wisdom 11 v'12:1' → Wisdom 12:1
-UPDATE "NABRE" SET chapter = 12, verse = '1'
+-- 1 bridge row: Wisdom 11 v'12:1' — keep editorial placement in ch.11,
+-- record canonical citation in versedescr + verseequiv (mirrors the
+-- Job 9:35 / 10:1a convention NABRE itself uses).
+UPDATE "NABRE"
+   SET chapter    = 11,
+       verse      = '26',
+       versedescr = '12:1',
+       verseequiv = '12:1'
  WHERE book = 27 AND chapter = 11 AND verse = '12:1';
 
 -- ALTER the column type (with assertions before/after)
@@ -100,7 +99,16 @@ Equivalent on MariaDB:
 ```sql
 UPDATE NABRE SET verseequiv = verse, verse = REGEXP_REPLACE(verse, '[a-z]+$', '')
  WHERE verse REGEXP '^[0-9]+[a-z]+$';
-UPDATE NABRE SET chapter = 12, verse = '1'
+UPDATE NABRE SET chapter = 11, verse = '26', versedescr = '12:1', verseequiv = '12:1'
  WHERE book = 27 AND chapter = 11 AND verse = '12:1';
 ALTER TABLE NABRE MODIFY verse INT NOT NULL;
 ```
+
+## Convention for editorial-vs-canonical placement
+
+When an edition keeps the canonical chapter:verse citation but moves the verse (or partial verse) to the end of the previous chapter — as NABRE does for Job 10:1a (placed at end of ch.9) and Wis 12:1 (placed at end of ch.11) — we follow the convention NABRE itself uses in the data:
+
+- **`chapter`, `verse`** — record the *editorial* placement: the chapter and verse number under which the edition prints the content (typically the previous canonical verse number).
+- **`versedescr`, `verseequiv`** — record the *canonical* citation as a chapter:verse string (`'10:1a'`, `'12:1'`).
+
+This produces a duplicate-of-the-previous-row at `(book, chapter, verse)`, distinguished by `verseID` and the populated `versedescr`/`verseequiv`. Trade-off: a canonical query like `WHERE chapter=12 AND verse=1` will not find the Wis 12:1 row; clients wanting the canonical citation must also check `verseequiv = '12:1'` against verses in ch.11. We accept this in exchange for preserving the edition's editorial intent (which matters for printable layouts and for surfacing footnote markers like NABRE's "*these words complete the thought of 9:35*").
