@@ -105,4 +105,3 @@ Both systems have 150 Psalms, but the numbering differs between Psalm 9 and Psal
 - 66 books (no deuterocanonical books)
 - Daniel has 12 chapters (no Susanna, no Bel and the Dragon)
 - No verseorigin or verseequiv usage
-- idx table has a non-standard `book_consecutive` auto-increment column

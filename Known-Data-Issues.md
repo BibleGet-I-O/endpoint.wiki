@@ -33,9 +33,15 @@ For comparison (verses per edition for book 19):
 
 The `verseorigin` tagging itself has been applied (an improvement over the original report) — only the Greek text still needs to be imported.
 
-## ⚠️ LUZZI: Non-Standard idx Schema
+## ✅ LUZZI: Non-Standard idx Schema (resolved 2026-05-09)
 
-`LUZZI_idx` still carries an extra `book_consecutive int(11) auto_increment` column not present in other idx tables (e.g. `CEI2008_idx`). Should be normalized to the standard schema if the idx is regenerated.
+`LUZZI_idx` previously carried an extra `book_consecutive int(11) auto_increment` column not present in other idx tables (e.g. `CEI2008_idx`). The same anomaly had also been imported into PostgreSQL's `NVBSE_idx` even though MariaDB's `NVBSE_idx` never had it. The column was dead weight — no API or client code ever read it.
+
+Resolved on 2026-05-09 in [PR #118](https://github.com/BibleGet-I-O/endpoint/pull/118):
+
+- MariaDB `LUZZI_idx`: dropped `book_consecutive` and the redundant `UNIQUE KEY book`, promoted `book` to `PRIMARY KEY`.
+- PostgreSQL `LUZZI_idx` and `NVBSE_idx`: same shape change via `migrations/010-drop-book-consecutive.sql` (idempotent — checks for the column before altering).
+- `production-schema.sql`, `migrate-mariadb-to-pgsql.sh`, and `007-repopulate-nvbse-idx.sql` updated to use the standard idx schema (`book` as `PRIMARY KEY`, no `book_consecutive`).
 
 ## ⚠️ NABRE: `verse` Column Is VARCHAR
 
@@ -132,6 +138,6 @@ ALTER TABLE "VGCL"    ADD CONSTRAINT "VGCL_verseorigin_check"    CHECK (verseori
 
 `NABRE_old` was deliberately left unconstrained — it's a backup/legacy table and not used by the live endpoint.
 
-### Note: LUZZI_idx anomaly carried over
+### ✅ LUZZI_idx anomaly carried over (resolved 2026-05-09)
 
-`LUZZI_idx.book_consecutive` was an `auto_increment` column in MariaDB; in PostgreSQL it's an `integer` backed by sequence `LUZZI_idx_book_consecutive_seq`. Same structural anomaly, just expressed in PG dialect — fixing the underlying schema in MariaDB and re-migrating would clean both up.
+The `book_consecutive` column was dropped from both MariaDB and PostgreSQL on 2026-05-09. See the "LUZZI: Non-Standard idx Schema" entry above.
