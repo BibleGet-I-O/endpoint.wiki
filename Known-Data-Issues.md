@@ -2,53 +2,125 @@
 
 Documented data gaps and structural inconsistencies across Bible editions. This page tracks issues that need attention when importing, validating, or maintaining edition data.
 
-## NVBSE: Empty Index Table
+Status legend: ✅ resolved · ⚠️ open · 🔍 needs investigation. Last verified on **2026-05-09** against both the legacy MariaDB database (`biblegetio`) and the migrated PostgreSQL database (`bibleget_dev`).
 
-The `NVBSE_idx` table contains 0 rows. It needs to be regenerated:
+Unless noted otherwise, every issue below was reproduced in **both** backends — the PG migration preserved row counts exactly across all 8 editions but inherited the data quality issues. Migration-specific regressions are called out under "PostgreSQL migration regressions" at the bottom.
+
+## ✅ NVBSE: Empty Index Table (resolved)
+
+The `NVBSE_idx` table has been regenerated and now contains the expected 73 rows (one per book). The original regeneration call was:
+
 ```sql
 CALL generate_bible_idx('NVBSE', 'NVBSE_idx', 'LATIN');
 ```
 
-## BLPD: Missing Greek Esther Additions
+## ✅ NABRE: Missing Verses in Daniel Chapters 13–14 (could not reproduce)
 
-The BLPD (Libro del Pueblo de Dios) currently stores only the Hebrew text of Esther (10 chapters, no `verseorigin` tags). The original publication includes Greek additions as supplemental sections that have not yet been imported into the database.
+Re-verified on 2026-05-09: NABRE Daniel chapter 13 has 64 contiguous verses (1–64) and chapter 14 has 42 contiguous verses (1–42). No gaps. The original report appears to have been incorrect or based on a stale snapshot. No action needed.
 
-## LUZZI: Non-Standard idx Schema
+## ⚠️ BLPD: Greek Esther Additions Still Missing
 
-The `LUZZI_idx` table has an extra `book_consecutive` auto-increment column not present in other idx tables. This should be normalized to match the standard schema if the idx is regenerated.
+BLPD Esther stores 10 chapters / 167 verses, **all tagged `verseorigin = 'HEBREW'`**. The Greek additions (typically chapters A–F, ~107 additional verses in NABRE/NVBSE) are still not imported.
 
-## NABRE: `verse` Column Is VARCHAR
+For comparison (verses per edition for book 19):
 
-The NABRE table uses `VARCHAR(5)` for the `verse` column instead of `INT`. This causes `MAX(verse)` to return string-maximum values (e.g., `'9'` instead of `49` for a 49-verse chapter). Queries that rely on numeric comparison or MAX must cast explicitly. This should be migrated to `INT` to match all other editions.
+| Edition  | HEBREW | GREEK | Total |
+|----------|-------:|------:|------:|
+| BLPD     |    167 |     0 |   167 |
+| CEI2008  |    165 |   253 |   418 |
+| NABRE    |    167 |   270 |   437 |
+| NVBSE    |    167 |   282 |   449 |
 
-## NABRE: Missing Verses in Daniel Chapters 13-14
+The `verseorigin` tagging itself has been applied (an improvement over the original report) — only the Greek text still needs to be imported.
 
-NABRE Daniel chapters 13 (Susanna) and 14 (Bel and the Dragon) appear to have gaps: chapter 13 jumps from verse 1 to verse 10, and chapter 14 shows the same pattern. This may be a data import issue or an unusual numbering convention that needs investigation.
+## ⚠️ LUZZI: Non-Standard idx Schema
 
-## NVBSE: Protestant Verse Numbers Embedded in Text
+`LUZZI_idx` still carries an extra `book_consecutive int(11) auto_increment` column not present in other idx tables (e.g. `CEI2008_idx`). Should be normalized to the standard schema if the idx is regenerated.
 
-In NVBSE Daniel chapter 3, verses 91-100 have Protestant verse numbers embedded directly in the text content (e.g., verse 91 text starts with `"24 Tunc Nabuchodonosor..."`). These cross-reference numbers should be extracted into the `verseequiv` column to match the BLPD approach. See [[Daniel Deuterocanonical Additions]].
+## ⚠️ NABRE: `verse` Column Is VARCHAR
 
-## General: verseequiv Convention Inconsistency
+The NABRE table still defines `verse` as `varchar(5)` instead of `int`. `MAX(verse)` returns string-maximum values (e.g. `'9'` instead of `49`); queries must `CAST(verse AS UNSIGNED)` for numeric comparison or MAX. Should be migrated to `INT` to match all other editions.
 
-Different editions use different conventions for the `verseequiv` column when no sub-verse applies:
-- CEI2008: empty string `''`
-- NABRE, VGCL, DRB: `NULL`
+## ⚠️ NVBSE: Protestant Verse Numbers Embedded in Text (Daniel 3)
 
-This affects queries that filter on `verseequiv`. The standard going forward should be `NULL` for absent sub-verses. Queries should use `(verseequiv IS NULL OR verseequiv = '')` for compatibility with both conventions.
+Still present. NVBSE Daniel 3 verses 91–100 begin with the Protestant verse number embedded in the text content, e.g.:
 
-## BLPD: Jeremiah Truncated at Chapter 50
+- v.91: `"24 Tunc Nabuchodonosor rex obstupuit..."`
+- v.92: `"25 Respondit et ait..."`
+- v.100: `"33 Signa eius quam magna sunt..."`
 
-The BLPD table has only 50 chapters for Jeremiah (1,268 verses) instead of the expected 52. Chapters 51 (Oracle against Babylon, 64 verses) and 52 (Historical appendix, 34 verses) are missing entirely. The printed BLPD includes the complete text, so this is a data import issue. See [[Jeremiah Textual Traditions]].
+These cross-reference numbers should be extracted into the `verseequiv` column to match the BLPD approach. See [[Daniel Deuterocanonical Additions]].
 
-## NVBSE: Jeremiah Verse Gaps
+## ⚠️ General: verseequiv Convention Inconsistency
 
-NVBSE Jeremiah has two chapters with skipped verse numbers:
-- Chapter 25: 37 verses stored but `MAX(verse) = 38` (one verse number skipped)
-- Chapter 51: 63 verses stored but `MAX(verse) = 64` (one verse number skipped)
+The convention divide persists, with one new wrinkle: CEI2008 is now **mixed** (mostly empty string, but with 95 NULL rows). Counts as of 2026-05-09:
 
-These gaps need investigation to determine whether they are data import errors or intentional omissions in the Nova Vulgata critical text.
+| Edition  | NULL    | empty `''` | non-empty |
+|----------|--------:|-----------:|----------:|
+| BLPD     |       0 |     35,280 |        22 |
+| CEI2008  |      95 |     35,430 |       143 |
+| NVBSE    |       0 |     35,734 |       121 |
+| DRB      |  35,979 |          0 |        94 |
+| NABRE    |  35,594 |          0 |       109 |
+| VGCL     |  35,976 |          0 |        94 |
+| LUZZI    |  31,094 |          0 |         0 |
+| DIVCOM   |  14,233 |          0 |         0 |
 
-## BLPD: Job Truncated at 41 Chapters
+Standard going forward should be `NULL` for absent sub-verses. Until normalization is complete, queries should use `(verseequiv IS NULL OR verseequiv = '')` for compatibility with both conventions.
 
-The BLPD table has only 41 chapters and 1,056 verses for Job (book 22), compared to 42 chapters and ~1,070 verses in all other editions. This appears to be a data import issue. See [[Other Textual Divergences]].
+## ⚠️ BLPD: Jeremiah Truncated at Chapter 50
+
+Still 50 chapters / 1,268 verses for Jeremiah (book 30). Chapters 51 (Oracle against Babylon, 64 verses) and 52 (Historical appendix, 34 verses) remain missing. The printed BLPD includes the complete text. See [[Jeremiah Textual Traditions]].
+
+## ⚠️ NVBSE: Jeremiah Verse Gaps
+
+Specific missing verses identified on 2026-05-09:
+
+- Chapter 25: 37 verses stored (1–15, 17–38) — **verse 16 missing**, max verse = 38
+- Chapter 51: 63 verses stored (1–54, 56–64) — **verse 55 missing**, max verse = 64
+
+Needs investigation against the Nova Vulgata critical text to determine whether these are import errors or intentional omissions.
+
+## ⚠️ BLPD: Job Truncated at 41 Chapters
+
+Still 41 chapters / 1,056 verses for Job (book 22), versus 42 chapters / ~1,070 verses in other editions. See [[Other Textual Divergences]].
+
+---
+
+## PostgreSQL migration regressions
+
+The PostgreSQL database (`bibleget_dev`) was populated from the MariaDB tables. Row counts match exactly for every edition:
+
+| Edition | MariaDB | PostgreSQL |
+|---------|--------:|-----------:|
+| BLPD    |  35,302 |     35,302 |
+| CEI2008 |  35,668 |     35,668 |
+| DIVCOM  |  14,233 |     14,233 |
+| DRB     |  36,073 |     36,073 |
+| LUZZI   |  31,094 |     31,094 |
+| NABRE   |  35,703 |     35,703 |
+| NVBSE   |  35,855 |     35,855 |
+| VGCL    |  36,070 |     36,070 |
+
+However, two regressions were introduced during migration:
+
+### ⚠️ DRB & VGCL: sub-verse identifiers lost
+
+In MariaDB, `DRB` and `VGCL` each store 94 sub-verse rows whose `verseequiv` column carries the sub-verse letter (`'1a'`, `'1b'`, `'1c'`, …) — for example DRB Esther 1:1 has 5 rows distinguished only by `verseequiv ∈ {'1a','1b','1c','1d','1e'}`. In PostgreSQL those identifiers are **all `NULL`**:
+
+| Edition | MariaDB set `verseequiv` | PG set `verseequiv` |
+|---------|-------------------------:|--------------------:|
+| DRB     | 94                       | 0                   |
+| VGCL    | 94                       | 0                   |
+
+Spot-check on DRB Esther 1:1 in PG returns 5 distinct text rows with `verseequiv IS NULL` for all of them — the rows are no longer distinguishable by primary key. This breaks [[Unique Verse Identification]] for these editions.
+
+The migration script needs to be re-run for DRB and VGCL with the `verseequiv` column preserved.
+
+### ⚠️ NABRE: `verseorigin` ENUM flattened to VARCHAR
+
+In MariaDB, `NABRE.verseorigin` is `ENUM('GREEK','HEBREW')` — invalid values are rejected at the storage layer. In PostgreSQL the column was migrated as `varchar(10)`, losing the constraint. If this convention is meaningful, consider re-creating it as a PostgreSQL `ENUM` type or adding a `CHECK (verseorigin IN ('GREEK','HEBREW'))`. The same applies to other editions if their `verseorigin` was ENUM in MariaDB.
+
+### Note: LUZZI_idx anomaly carried over
+
+`LUZZI_idx.book_consecutive` was an `auto_increment` column in MariaDB; in PostgreSQL it's an `integer` backed by sequence `LUZZI_idx_book_consecutive_seq`. Same structural anomaly, just expressed in PG dialect — fixing the underlying schema in MariaDB and re-migrating would clean both up.
