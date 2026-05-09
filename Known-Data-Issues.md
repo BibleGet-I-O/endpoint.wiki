@@ -43,9 +43,19 @@ Resolved on 2026-05-09 in [PR #118](https://github.com/BibleGet-I-O/endpoint/pul
 - PostgreSQL `LUZZI_idx` and `NVBSE_idx`: same shape change via `migrations/010-drop-book-consecutive.sql` (idempotent — checks for the column before altering).
 - `production-schema.sql`, `migrate-mariadb-to-pgsql.sh`, and `007-repopulate-nvbse-idx.sql` updated to use the standard idx schema (`book` as `PRIMARY KEY`, no `book_consecutive`).
 
-## ⚠️ NABRE: `verse` Column Is VARCHAR
+## ✅ NABRE: `verse` Column Is VARCHAR (resolved 2026-05-09)
 
-The NABRE table still defines `verse` as `varchar(5)` instead of `int`. `MAX(verse)` returns string-maximum values (e.g. `'9'` instead of `49`); queries must `CAST(verse AS UNSIGNED)` for numeric comparison or MAX. Should be migrated to `INT` to match all other editions.
+The NABRE table previously used `VARCHAR(5)` for `verse` because of 8 anomalous rows whose verse value carried a sub-verse letter (`'16a'`, `'16b'`, …) or a cross-chapter bridge marker (`'12:1'` in Wisdom 11). This worked on MariaDB by accident (implicit string→int coercion) but **completely broke NABRE on PostgreSQL**, where the API's `WHERE verse = N` query raised `operator does not exist: character varying = integer`.
+
+Resolved on 2026-05-09 in [PR #118](https://github.com/BibleGet-I-O/endpoint/pull/118):
+
+- 7 sub-verse rows split into `verse=N, verseequiv='Na'` (matching the convention used by DRB/VGCL Esther sub-verses).
+- 1 bridge row (Wisdom 11 `'12:1'`) relocated to canonical `chapter=12, verse=1`.
+- Column ALTERed to `INT NOT NULL` in both MariaDB and PostgreSQL.
+
+Pre-flight audit verified that all 8 anomalous rows had identical text in `NABRE_old`, and that the 2 `NABRE_old`-only anomalies (Job 9 `'10:1'`, John 8 `'7:53'`) had already been correctly relocated to canonical numeric positions in `NABRE`. See [[NABRE Verse Anomaly Audit]] for the full audit.
+
+Live API smoke-tested post-migration: `Sir41:16` now returns both sub-verses with `verseequiv ∈ {'16a','16b'}`, and `Wis12:1` is reachable for the first time. `NABRE_old` is left as VARCHAR (legacy backup, not used by the live API).
 
 ## ⚠️ NVBSE: Protestant Verse Numbers Embedded in Text (Daniel 3)
 
