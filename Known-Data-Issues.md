@@ -104,18 +104,16 @@ The PostgreSQL database (`bibleget_dev`) was populated from the MariaDB tables. 
 
 However, two regressions were introduced during migration:
 
-### ⚠️ DRB & VGCL: sub-verse identifiers lost
+### ✅ DRB & VGCL: sub-verse identifiers restored (resolved 2026-05-09)
 
-In MariaDB, `DRB` and `VGCL` each store 94 sub-verse rows whose `verseequiv` column carries the sub-verse letter (`'1a'`, `'1b'`, `'1c'`, …) — for example DRB Esther 1:1 has 5 rows distinguished only by `verseequiv ∈ {'1a','1b','1c','1d','1e'}`. In PostgreSQL those identifiers are **all `NULL`**:
+In MariaDB, `DRB` and `VGCL` each store 94 sub-verse rows whose `verseequiv` column carries the sub-verse letter (`'1a'`, `'1b'`, `'1c'`, …) — for example DRB Esther 1:1 has 19 rows distinguished by `verseequiv ∈ {NULL, '1a', '1b', …, '1r'}`. The original MariaDB→PG migration also dropped 94 DRB / 205 VGCL `versedescr` markers (e.g. `'11:2'`, `'12:6'`).
 
-| Edition | MariaDB set `verseequiv` | PG set `verseequiv` |
-|---------|-------------------------:|--------------------:|
-| DRB     | 94                       | 0                   |
-| VGCL    | 94                       | 0                   |
+Root cause: the `migrate-mariadb-to-pgsql.sh` script used a "simple" `SELECT` for VGCL/DRB that omitted `versedescr`, `verseequiv`, and the title columns. Fixed in [PR #118](https://github.com/BibleGet-I-O/endpoint/pull/118), which also ships:
 
-Spot-check on DRB Esther 1:1 in PG returns 5 distinct text rows with `verseequiv IS NULL` for all of them — the rows are no longer distinguishable by primary key. This breaks [[Unique Verse Identification]] for these editions.
+- `migrations/008-add-verseorigin-check.sql` — restores the `verseorigin` ENUM constraint as a `CHECK` (see entry above).
+- `migrations/009-backfill-drb-vgcl-data-loss.sql` — 299 targeted `UPDATE`s keyed by `verseID` (preserved across migration) that repair the data already loaded in PG without re-running the full migration. Trailing assertion block fails the transaction unless final counts match `DRB(94/94)` and `VGCL(94/205)`.
 
-The migration script needs to be re-run for DRB and VGCL with the `verseequiv` column preserved.
+After applying `009`, DRB Esther 1:1 in PG has 19 distinguishable rows with `verseequiv ∈ {1a..1r}` and matching `versedescr ∈ {11:2..12:6}` (Greek-addition versification).
 
 ### ✅ `verseorigin` ENUM constraint restored (resolved 2026-05-09)
 
