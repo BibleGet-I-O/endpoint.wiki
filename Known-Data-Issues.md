@@ -117,9 +117,22 @@ Spot-check on DRB Esther 1:1 in PG returns 5 distinct text rows with `verseequiv
 
 The migration script needs to be re-run for DRB and VGCL with the `verseequiv` column preserved.
 
-### ⚠️ NABRE: `verseorigin` ENUM flattened to VARCHAR
+### ✅ `verseorigin` ENUM constraint restored (resolved 2026-05-09)
 
-In MariaDB, `NABRE.verseorigin` is `ENUM('GREEK','HEBREW')` — invalid values are rejected at the storage layer. In PostgreSQL the column was migrated as `varchar(10)`, losing the constraint. If this convention is meaningful, consider re-creating it as a PostgreSQL `ENUM` type or adding a `CHECK (verseorigin IN ('GREEK','HEBREW'))`. The same applies to other editions if their `verseorigin` was ENUM in MariaDB.
+In MariaDB, `verseorigin` is `ENUM('GREEK','HEBREW')` and invalid values are rejected at the storage layer. The migration flattened it to `varchar(10)` and lost that guarantee. Restored on 2026-05-09 by adding a `CHECK` constraint to each of the six edition tables that carry this column (the other two — `DIVCOM` and `LUZZI` — have no `verseorigin` column at all):
+
+```sql
+ALTER TABLE "BLPD"    ADD CONSTRAINT "BLPD_verseorigin_check"    CHECK (verseorigin IN ('GREEK', 'HEBREW'));
+ALTER TABLE "CEI2008" ADD CONSTRAINT "CEI2008_verseorigin_check" CHECK (verseorigin IN ('GREEK', 'HEBREW'));
+ALTER TABLE "DRB"     ADD CONSTRAINT "DRB_verseorigin_check"     CHECK (verseorigin IN ('GREEK', 'HEBREW'));
+ALTER TABLE "NABRE"   ADD CONSTRAINT "NABRE_verseorigin_check"   CHECK (verseorigin IN ('GREEK', 'HEBREW'));
+ALTER TABLE "NVBSE"   ADD CONSTRAINT "NVBSE_verseorigin_check"   CHECK (verseorigin IN ('GREEK', 'HEBREW'));
+ALTER TABLE "VGCL"    ADD CONSTRAINT "VGCL_verseorigin_check"    CHECK (verseorigin IN ('GREEK', 'HEBREW'));
+```
+
+`CHECK` allows `NULL` by default, which preserves the existing semantics (the vast majority of rows have no `verseorigin`). `CHECK` was preferred over `CREATE TYPE … AS ENUM` because it's a non-destructive `ADD CONSTRAINT` (no `ALTER COLUMN TYPE` on millions of rows) and is easier to modify if the allowed value set ever changes.
+
+`NABRE_old` was deliberately left unconstrained — it's a backup/legacy table and not used by the live endpoint.
 
 ### Note: LUZZI_idx anomaly carried over
 
