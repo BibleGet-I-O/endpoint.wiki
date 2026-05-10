@@ -88,14 +88,25 @@ Standard going forward should be `NULL` for absent sub-verses. Until normalizati
 
 Still 50 chapters / 1,268 verses for Jeremiah (book 30). Chapters 51 (Oracle against Babylon, 64 verses) and 52 (Historical appendix, 34 verses) remain missing. The printed BLPD includes the complete text. See [[Jeremiah Textual Traditions]].
 
-## ⚠️ NVBSE: Jeremiah Verse Gaps
+## ✅ NVBSE: Jeremiah Verse Gaps (resolved 2026-05-11)
 
 Specific missing verses identified on 2026-05-09:
 
-- Chapter 25: 37 verses stored (1–15, 17–38) — **verse 16 missing**, max verse = 38
-- Chapter 51: 63 verses stored (1–54, 56–64) — **verse 55 missing**, max verse = 64
+- Chapter 25: 37 verses stored (1–15, 17–38) — verse 16 was embedded inline in v.15
+- Chapter 51: 63 verses stored (1–54, 56–64) — verse 55 was embedded inline in v.54
 
-Needs investigation against the Nova Vulgata critical text to determine whether these are import errors or intentional omissions.
+Root cause: an import error concatenated the verse-marker text into the preceding verse rather than starting a new row. The Nova Vulgata critical text does include both verses.
+
+Resolved on 2026-05-11 by direct edit on both backends (MariaDB `biblegetio.NVBSE` and PostgreSQL `bibleget_dev."NVBSE"`):
+
+1. Bumped every `verseID > X` by `+100000` to free a slot immediately after the truncated verse.
+2. Inserted the extracted verse at the freed slot.
+3. Truncated the preceding verse text at the embedded marker.
+4. Compressed the bumped range back with `-99999`, leaving the new verse with a consecutive `verseID`.
+
+Repeated once per verse. Final state on both backends: row count `35,855 → 35,857`, max `verseID = 35857`, Jer 25 = 38 contiguous verses, Jer 51 = 64 contiguous verses. PG sequence advanced via `setval('"NVBSE_verseID_seq"', 35857)`; MariaDB `AUTO_INCREMENT` reset to 35858. MD5 of the four touched rows matches across both backends. The PG `text_hash` trigger refreshed automatically on the truncate UPDATEs and INSERTs; `embedding` for the two new rows is left `NULL` and will be regenerated out of band.
+
+`NVBSE_idx` (book 30) was also updated on both backends: `verses_count` positions 25 and 51 went from `37→38` and `63→64`, matching the already-correct `verses_last`. Targeted UPDATE rather than a full `generate_bible_idx` rebuild, since only one book's CSV needed touching.
 
 ## ⚠️ BLPD: Job Truncated at 41 Chapters
 
@@ -115,7 +126,7 @@ The PostgreSQL database (`bibleget_dev`) was populated from the MariaDB tables. 
 | DRB     |  36,073 |     36,073 |
 | LUZZI   |  31,094 |     31,094 |
 | NABRE   |  35,703 |     35,703 |
-| NVBSE   |  35,855 |     35,855 |
+| NVBSE   |  35,857 |     35,857 |
 | VGCL    |  36,070 |     36,070 |
 
 However, two regressions were introduced during migration:
