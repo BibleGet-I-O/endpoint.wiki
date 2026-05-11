@@ -73,6 +73,24 @@ So the inline numerals 24–33 are the Hebrew/Aramaic-equivalent verse numbers f
 
 Cleanup: lift the leading numeral out of `text` and into a structured column on every NVBSE row 91–100. Per the schema, `versedescr` is the semantically correct target. BLPD already populates this cross-reference but uses `verseequiv` — see [[Daniel Deuterocanonical Additions]] for the convention discussion. Whichever column wins for the project, the NVBSE rows should be normalized to match.
 
+## ⚠️ NVBSE: Editorial Boundary Notes Stripped from Daniel 3:90 and 12:13 (no schema home)
+
+The Nova Vulgata source places two short Latin parenthetical notes at the boundaries between the Hebrew/Aramaic narrative and the Theodotion-derived Greek additions. Both notes were ingested into the trailing `text` of the preceding verse in NVBSE (and only NVBSE — no other edition was contaminated). On 2026-05-11 they were stripped from `text` on both backends so quote queries return clean canonical text. They are recorded here in full so the editorial content is not lost:
+
+- **After Dan 3:90** (NVBSE `verseID = 26347`):
+  > *(Hucusque non habetur in Hebræo et, quæ posuimus, de Theodotionis editione translata sunt).*
+
+  Marks the close of the Greek additions of vv.24–90 (Prayer of Azariah, Song of the Three Young Men) — i.e. "Up to this point, [the text] is not found in the Hebrew, and what we have placed [in vv.24–90] is translated from Theodotion's edition." The narrative resumes at v.91 with the Hebrew/Aramaic tradition.
+
+- **After Dan 12:13** (NVBSE `verseID = 26611`):
+  > *(Hucusque Daniel in Hebræo volumine legimus. Cetera, quæ sequuntur usque ad finem libri, de Theodotionis editione translata sunt).*
+
+  Marks the close of the Hebrew Daniel — i.e. "Up to this point we read Daniel in the Hebrew volume. The rest, which follow up to the end of the book, are translated from Theodotion's edition." The remainder (chs. 13 Susanna and 14 Bel & the Dragon) is the Greek-only deuterocanonical material.
+
+**Why stripped, not relocated:** the current schema has no clean home for free-form editorial annotation. `versedescr` is reserved for alternate-numbering cross-references; `title1/title2/title3` are typed `VARCHAR(100)` and intended for section headings before a verse — the Dan 12:13 note is 130 chars and conceptually trails its verse rather than introducing the next. If a `notes` (or similarly purposed) column is added later, restore both notes from this entry.
+
+Strip applied via targeted `REPLACE(text, …, '')` keyed on the leading `\n(Hucusque…sunt).` substring; MD5 of both rows now matches across MariaDB and PostgreSQL. PG `text_hash` trigger refreshed automatically; the two rows' `embedding` vectors are stale until the next regeneration pass.
+
 ## ⚠️ General: verseequiv Convention Inconsistency
 
 The convention divide persists, with one new wrinkle: CEI2008 is now **mixed** (mostly empty string, but with 95 NULL rows). Counts as of 2026-05-09:
