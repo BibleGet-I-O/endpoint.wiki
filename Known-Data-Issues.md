@@ -57,15 +57,21 @@ Pre-flight audit verified that all 8 anomalous rows had identical text in `NABRE
 
 Live API smoke-tested post-migration: `Sir41:16` now returns both sub-verses with `verseequiv ∈ {'16a','16b'}`, and `Wis12:1` is reachable for the first time. `NABRE_old` is left as VARCHAR (legacy backup, not used by the live API).
 
-## ⚠️ NVBSE: Protestant Verse Numbers Embedded in Text (Daniel 3)
+## ⚠️ NVBSE: Inline Cross-Reference Numbers in Daniel 3:91–100
 
-Still present. NVBSE Daniel 3 verses 91–100 begin with the Protestant verse number embedded in the text content, e.g.:
+NVBSE Daniel 3 verses 91–100 begin with an inline numeral (24–33) embedded in the text, e.g.:
 
 - v.91: `"24 Tunc Nabuchodonosor rex obstupuit..."`
 - v.92: `"25 Respondit et ait..."`
 - v.100: `"33 Signa eius quam magna sunt..."`
 
-These cross-reference numbers should be extracted into the `verseequiv` column to match the BLPD approach. See [[Daniel Deuterocanonical Additions]].
+**Not** import noise — these are intentional editorial markers carried over from the Nova Vulgata source itself. Both [vatican.va](https://www.vatican.va/archive/bible/nova_vulgata/documents/nova-vulgata_vt_danielis_lt.html#3) and [bibbiaedu.it (CEI)](https://www.bibbiaedu.it/NOVAVULGATA/vt/Dn/3/) print them; CEI parenthesizes them. The CEI page explains the boundary between vv.24–90 (the Greek/Theodotion-derived Prayer of Azariah and Song of the Three Young Men) and the resumed Hebrew/Aramaic narrative at v.91 with this preface:
+
+> *(Hucusque non habetur in Hebraeo et, quae posuimus, de Theodotionis editione translata sunt.)*
+
+So the inline numerals 24–33 are the Hebrew/Aramaic-equivalent verse numbers for what the Vulgate counts as 91–100 (Hebrew Daniel 3 ends at v.30; vv.31–33 then map to Protestant Daniel 4:1–3). They are **cross-references to an alternate numbering system**, exactly the role the schema assigns to `versedescr`.
+
+Cleanup: lift the leading numeral out of `text` and into a structured column on every NVBSE row 91–100. Per the schema, `versedescr` is the semantically correct target. BLPD already populates this cross-reference but uses `verseequiv` — see [[Daniel Deuterocanonical Additions]] for the convention discussion. Whichever column wins for the project, the NVBSE rows should be normalized to match.
 
 ## ⚠️ General: verseequiv Convention Inconsistency
 
