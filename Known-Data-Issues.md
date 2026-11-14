@@ -132,7 +132,7 @@ Separately, the source puts Sirach's Prologue and verse 1 on one line, `1:1`, 1,
 
 ### ⚠️ Remaining
 
-- **Lam 1:1 `Aleph`.** The verse has two headings: `Prologus` before the verse and `Aleph` before the poem inside it. `title1`-`title3` share one `title_position`, so only `Prologus` is stored. Restore the `Aleph` if headings ever get one position each.
+- **Lam 1:1 `Aleph` (left as is).** The source has two separate headings at two different points of the verse, with the verse text between them: `<Prologus>` at the very start, labelling a prose introduction (`Et factum est … dixit :`), and `<Aleph>` before the first stanza of the acrostic poem, at offset 206 of the stored `text` (`…dixit :⏎<pof>Quomodo sedet sola</pof>`). They are not two levels of one heading, and `title1`-`title3` share a single `title_position`, so only `title1 = 'Prologus'` (position `NULL`) is stored. This is the only verse in any edition with two headings at different points. If more appear, store both with per-title positions (`title1_position` … `title3_position`) or a separate headings table (one row per heading, with level and position).
 - **Paragraph breaks.** The source's 2,085 `\` paragraph breaks are still dropped; the schema has no paragraph construct.
 - **Leading spaces.** Untouched VGCL rows still start with a space (` In principio…`). `text_plain` is trimmed, so search and embeddings are unaffected.
 
