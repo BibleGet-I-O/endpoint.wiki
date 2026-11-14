@@ -2,7 +2,7 @@
 
 Documented data gaps and structural inconsistencies across Bible editions. This page tracks issues that need attention when importing, validating, or maintaining edition data.
 
-Status legend: ✅ resolved · ⚠️ open · 🔍 needs investigation. Last verified on **2026-05-09** against both the legacy MariaDB database (`biblegetio`) and the migrated PostgreSQL database (`bibleget_dev`).
+Status legend: ✅ resolved · ⚠️ open · 🔍 needs investigation. Last verified on **2026-05-09** (LUZZI and VGCL entries: **2026-11-14**) against both the legacy MariaDB database (`biblegetio`) and the migrated PostgreSQL database (`bibleget_dev`).
 
 Unless noted otherwise, every issue below was reproduced in **both** backends — the PG migration preserved row counts exactly across all 8 editions but inherited the data quality issues. Migration-specific regressions are called out under "PostgreSQL migration regressions" at the bottom.
 
@@ -87,9 +87,56 @@ The Nova Vulgata source places two short Latin parenthetical notes at the bounda
 
   Marks the close of the Hebrew Daniel — i.e. "Up to this point we read Daniel in the Hebrew volume. The rest, which follow up to the end of the book, are translated from Theodotion's edition." The remainder (chs. 13 Susanna and 14 Bel & the Dragon) is the Greek-only deuterocanonical material.
 
-**Why stripped, not relocated:** the current schema has no clean home for free-form editorial annotation. `versedescr` is reserved for alternate-numbering cross-references; `title1/title2/title3` are typed `VARCHAR(100)` and intended for section headings before a verse — the Dan 12:13 note is 130 chars and conceptually trails its verse rather than introducing the next. If a `notes` (or similarly purposed) column is added later, restore both notes from this entry.
+**Why stripped, not relocated:** the current schema has no clean home for free-form editorial annotation. `versedescr` is reserved for alternate-numbering cross-references; `title1/title2/title3` are intended for section headings that introduce a verse (they were `VARCHAR(100)` at the time; widened to 255 in 2026-11) — the Dan 12:13 note conceptually trails its verse rather than introducing the next. If a `notes` (or similarly purposed) column is added later, restore both notes from this entry.
 
 Strip applied via targeted `REPLACE(text, …, '')` keyed on the leading `\n(Hucusque…sunt).` substring; MD5 of both rows now matches across MariaDB and PostgreSQL. PG `text_hash` trigger refreshed automatically; the two rows' `embedding` vectors are stale until the next regeneration pass.
+
+## ✅ LUZZI: Truncated Verses and Section Headings Merged into the Text (resolved 2026-11-14)
+
+The 2015 importer mishandled the source file's markup:
+
+- **`<br />` truncation.** It cut each verse at the first `<br />`. In poetry that is every line break, so 2,453 Psalms verses and 41 others were cut short, e.g. Ps 1:1 ended after its first line.
+- **Headings lost.** The source writes a heading as `heading^text` (levels separated by `<br />`). None of these reached `title1`-`title3`.
+
+**Fix.** The damaged verses were rebuilt from the original import file, `luzzi.txt` (Latin-1, `4|book|chapter|verse|text|`). The script is `scripts/repair_luzzi_from_source.py`.
+
+| Migration | What it does | Scope |
+|---|---|---|
+| `015` | Restores the text | 2,498 verses |
+| `016` | Records the provenance in `versions_available.notes`: SBBF 1925 printing, Libreria Sacre Scritture ed. Roma 1990, ISBN 88-237-1051-0, text via LaParola.net | |
+| `017` | Widens `title1`-`title3` to 255 | |
+| `018` | Moves the headings into `title1`-`title3` | 1,651 verses |
+| `020` (PG only) | Stores the formatted text, keeping the source's poetic line breaks and italics as NABRE tags. Sets `title_position` for the 4 mid-verse headings | 3,500 verses |
+
+All 31,094 LUZZI rows now match the source. Migrations `015`-`018` were applied to both backends; `019`/`020` only to PostgreSQL. PRs [#172](https://github.com/BibleGet-I-O/endpoint/pull/172) and [#173](https://github.com/BibleGet-I-O/endpoint/pull/173).
+
+## ⚠️ VGCL: Sirach 1:1 Truncated at 900 Characters
+
+In the Clementine Vulgate Project source (BibleGet's mirror: [BibleGet-I-O/Clementine-Vulgate](https://github.com/BibleGet-I-O/Clementine-Vulgate), `src/utf8/Sir.lat`), the Prologue of Sirach and verse 1 share one line, `1:1`. Together they are 1,701 characters.
+
+The `text` column is `VARCHAR(900)`, so the stored row stops mid-Prologue at exactly 900 characters (`…Nam deficiunt verba hebraica, quando fuer`). Verse 1 proper, `Omnis sapientia a Domino Deo est…`, is missing entirely.
+
+Fixing it needs either a wider `text` (and `text_plain`) column for VGCL, or the Prologue stored somewhere other than verse 1.
+
+Apart from this row, all 35,809 VGCL source verses match the database once the source's markup is accounted for. That check was run on 2026-11-14 against staging PG; Esther's sub-verse rows were matched separately.
+
+## ⚠️ VGCL: Source Markup Left in or Dropped from the Text
+
+The Clementine Vulgate Project text files use their own markup. The importer converted `/` (poetic line break) to a newline. It handled the other markup as follows:
+
+| Source markup | Count in source | Meaning | In the database |
+|---|---:|---|---|
+| `[` … `]` | 950 pairs | Start and end of a poetic passage | **Kept as literal brackets**, e.g. `Psalmus David. [Dominus regit me` |
+| `\` | 2,085 | Paragraph break | Dropped |
+| `<Aleph>` … `<Thau>` | 154 | Hebrew acrostic letters: Ps 118 (Vulgate numbering), Lam 1-4 | Kept inline |
+| `<Sponsa>`, `<Sponsus>`, `<Chorus …>` | 42 | Speakers in the Song of Songs | Kept inline |
+| `<Prologus>` | 2 | Sir 1:1 and Lam 1:1 | Kept inline |
+| `<Oratio Jeremiæ prophetæ>` | 1 | Heading of Lam 5 | Kept inline |
+| `<Exemplar epistolæ …>` | 1 | Heading of Bar 6 (Letter of Jeremiah) | Kept inline |
+
+The source has no other section headings, so nothing else was lost on import. Its `(` `)` are ordinary parentheses.
+
+The kept markup leaks into quotes, keyword search and embeddings. `bibleget_plain_text()` leaves `<…>` it does not know untouched, so these markers are also in `text_plain`.
 
 ## ⚠️ General: verseequiv Convention Inconsistency
 

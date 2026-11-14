@@ -19,9 +19,9 @@ CREATE TABLE `{VERSION}` (
     verseequiv   VARCHAR(10)                   DEFAULT NULL,
     verseorigin  ENUM('GREEK','HEBREW')        DEFAULT NULL,
     text         VARCHAR(900)                  NOT NULL DEFAULT '',
-    title1       VARCHAR(100)                  DEFAULT NULL,
-    title2       VARCHAR(100)                  DEFAULT NULL,
-    title3       VARCHAR(100)                  DEFAULT NULL,
+    title1       VARCHAR(255)                  DEFAULT NULL,
+    title2       VARCHAR(255)                  DEFAULT NULL,
+    title3       VARCHAR(255)                  DEFAULT NULL,
     verseID      INT(5)                        NOT NULL AUTO_INCREMENT,
     PRIMARY KEY (verseID),
     UNIQUE KEY `bcv` (book, chapter, verse, verseequiv, verseorigin),
@@ -44,9 +44,39 @@ CREATE TABLE `{VERSION}` (
 | `verseequiv` | VARCHAR(10) | Display label for sub-verses (e.g., `1a`, `3k`). Used for **display**, nullable |
 | `versedescr` | VARCHAR(10) | Cross-reference to an alternate numbering system (e.g., Vulgate chapter:verse for Greek Esther additions). Nullable |
 | `verseorigin` | ENUM | `'GREEK'`, `'HEBREW'`, or `NULL`. Distinguishes textual traditions where a book exists in both (see [[Esther Greek and Hebrew Variants]]) |
-| `text` | VARCHAR(900) | The verse text |
-| `title1`-`title3` | VARCHAR(100) | Section headings that appear before this verse. Nullable |
+| `text` | VARCHAR(900) | The verse text, **formatted**: may carry the edition's layout tags (`<pof>`, `<po>`, `<sm>`, `<i>`, …, see [[Design Footnotes#existing-inline-markup-in-the-data]]) and newlines between poetic lines |
+| `title1`-`title3` | VARCHAR(255) | Section headings that introduce this verse (`title1` = highest level). Widened from 100 by migration `017` (LUZZI has headings up to 182 chars). Nullable / empty |
 | `verseID` | INT AUTO_INCREMENT | Primary key. Defines insertion order, used for correct display sequencing |
+
+### PostgreSQL-only columns
+
+The PostgreSQL schema (`bibleget_dev`, served by the v4 codebase) adds these columns to every `{VERSION}` table. The legacy v3 MariaDB database deliberately does **not** have them (v3 is frozen); it does have the widened `title1`-`title3`.
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| `text_plain` | VARCHAR(900) NOT NULL | `text` with the layout tags stripped and whitespace collapsed. **Derived, never written directly**: the `update_text_hash` trigger sets it to `bibleget_plain_text(text)` on every INSERT/UPDATE, so it cannot drift from `text`. Keyword search and both embedding models read this column. Added by migration `019` ([#123](https://github.com/BibleGet-I-O/endpoint/issues/123)) |
+| `title_position` | SMALLINT | Where the headings in `title1`-`title3` go. `NULL` = before the verse (the normal case). A number = 0-based character offset into **`text`** (tags included, code points), for a heading that falls *inside* a verse. Added by migration `019` |
+| `text_hash` | BYTEA | `md5(text_plain)`, set by the same trigger |
+| `embedded_text_hash` | BYTEA | The `text_hash` the stored embeddings were computed from; a row is stale when it differs from `text_hash` |
+| `embedding`, `embedding_labse` | VECTOR(384), VECTOR(768) | MiniLM and LaBSE embeddings of `text_plain` |
+
+**`bibleget_plain_text(text)`** is an `IMMUTABLE` SQL function. It removes `<sm>`, `<i>`, `<sup>` (inline: no space), turns the line/block tags (`po`, `pof`, `pol`, `poi`, `poil`, `poif`, `pos`, `po3`, `po3l`, `pr`, `bq`, `bqf`, `bql`, `speaker`) and `<br>` into spaces, collapses whitespace and trims. Anything else in angle brackets is left alone on purpose -- VGCL's `<Aleph>`, `<Sponsa>` … are content, not formatting (see [[Known Data Issues]]). So `L<sm>ORD</sm>` becomes `LORD`, and a search for `LORD` or a phrase split across two poetic lines matches.
+
+Each table also has a `{VERSION}_text_plain_fts` GIN index on `to_tsvector(ts_language, text_plain)`.
+
+#### Mid-verse headings: `title_position`
+
+A client rebuilds the verse as `text[:title_position]` + headings + `text[title_position:]`. This is the same offset convention as `footnote_anchor.position` in [[Design Footnotes]]. The heading starts a new line at that point: in prose the text before the offset ends with a space (`…luce. ` ▶ `Queste…`), in poetry the offset falls between two line tags (`</pol>` ▶ `<pof>`).
+
+The `{VERSION}_title_position_check` constraint rejects an offset that
+
+- is `0` (use `NULL`) or not strictly inside `text`;
+- splits a word (alphanumeric characters on both sides);
+- falls inside a tag (an unclosed `<` before it).
+
+The character *before* the offset is deliberately not required to be a space: it may be `.`, `>` or a space depending on how the edition's text is laid out.
+
+As of 2026-11-14 only LUZZI uses it (2 Kgs 25:21, Neh 7:73, John 12:36, Acts 9:19).
 
 ### The Unique Key: `bcv`
 

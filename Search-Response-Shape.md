@@ -26,6 +26,7 @@ The three sibling search endpoints (`/v3/search/keyword`, `/v3/search/semantic`,
   "chapter":         1,
   "verse":           3,
   "text":            "Then God said: Let there be light, and there was light.",
+  "text_plain":      "Then God said: Let there be light, and there was light.",
   "score":           0.0913,
   "canonical_order": 3
 }
@@ -42,7 +43,8 @@ The three sibling search endpoints (`/v3/search/keyword`, `/v3/search/semantic`,
 | `univbooknum` | string | Catholic-canon universal book number (1-73), as a string. |
 | `chapter` | int | Chapter number. |
 | `verse` | int | Verse number. Always an integer; sub-verse labels are not currently surfaced on search results (see [[Lettered Sub-Verses]]). |
-| `text` | string | The verse text. May contain newlines. NABRE in particular includes its own formatting tags. |
+| `text` | string | The verse text as the edition formats it: may contain newlines and layout tags (`<pof>`, `<po>`, `<sm>`, `<i>`, …; NABRE and LUZZI). Use this for rendering. |
+| `text_plain` | string | The same text with the layout tags removed and whitespace collapsed (see [[Database Schema#postgresql-only-columns]]). This is the text that keyword search matched and that the embeddings were computed from. |
 | `score` | float \| null | Relevance signal. Per-endpoint semantics below. |
 | `canonical_order` | int | Per-response 1-based rank in canonical order, partitioned per `version`. |
 

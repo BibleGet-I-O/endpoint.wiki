@@ -8,7 +8,9 @@ The `match` parameter on `/v3/search/keyword` selects the matching strategy. Thr
 |---|---|---|---|---|
 | `fulltext` (default) | `websearch_to_tsquery` | yes | 4 chars | quoted phrases `"..."`, `OR`, leading `-` for NOT |
 | `boolean` | `to_tsquery` | yes | 4 chars | `&` `\|` `!` `<->` `:*` `( )` |
-| `exact` | regex word-boundary (`text ~* '\y...\y'`) | no | none | none -- literal match |
+| `exact` | regex word-boundary (`text_plain ~* '\y...\y'`) | no | none | none -- literal match |
+
+All three modes search the `text_plain` column, i.e. the verse text with the edition's layout tags removed (see [[Database Schema#postgresql-only-columns]]). So `LORD` matches NABRE's `L<sm>ORD</sm>`, a phrase that runs across two poetic lines matches, and tag names such as `pof` never match.
 
 The 4-character minimum on `fulltext` and `boolean` is enforced *after* stripping operator characters from the input, so `"a"` (1 character) is rejected but `"abcd"` (4 characters) is accepted. For shorter literal lookups, use `match=exact`.
 
@@ -88,7 +90,7 @@ Same as `fulltext`: raw `ts_rank_cd`, query-relative.
 
 ## `match=exact`
 
-Backed by PostgreSQL's regex word-boundary operator: `text ~* ('\y' || ? || '\y')`. Case-insensitive literal match, no stemming, no minimum length.
+Backed by PostgreSQL's regex word-boundary operator: `text_plain ~* ('\y' || ? || '\y')`. Case-insensitive literal match, no stemming, no minimum length.
 
 ```
 GET /v3/search/keyword?keyword=God&version=NABRE&match=exact
