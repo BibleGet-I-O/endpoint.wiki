@@ -50,17 +50,23 @@ CREATE TABLE `{VERSION}` (
 
 ### PostgreSQL-only columns
 
-The PostgreSQL schema (`bibleget_dev`, served by the v4 codebase) adds these columns to every `{VERSION}` table. The legacy v3 MariaDB database deliberately does **not** have them (v3 is frozen); it does have the widened `title1`-`title3`.
+The PostgreSQL schema (`bibleget_dev`, served by the v4 codebase) has `text` as `VARCHAR(2000)` (widened by migration `021` for VGCL's Sir 1:1, Prologue + verse 1) and adds these columns to every `{VERSION}` table. The legacy v3 MariaDB database deliberately does **not** have them (v3 is frozen); it does have the widened `title1`-`title3`.
 
 | Column | Type | Purpose |
 |--------|------|---------|
-| `text_plain` | VARCHAR(900) NOT NULL | `text` with the layout tags stripped and whitespace collapsed. **Derived, never written directly**: the `update_text_hash` trigger sets it to `bibleget_plain_text(text)` on every INSERT/UPDATE, so it cannot drift from `text`. Keyword search and both embedding models read this column. Added by migration `019` ([#123](https://github.com/BibleGet-I-O/endpoint/issues/123)) |
+| `text_plain` | VARCHAR(2000) NOT NULL | `text` with the layout tags stripped and whitespace collapsed. **Derived, never written directly**: the `update_text_hash` trigger sets it to `bibleget_plain_text(text)` on every INSERT/UPDATE, so it cannot drift from `text`. Keyword search and both embedding models read this column. Added by migration `019` ([#123](https://github.com/BibleGet-I-O/endpoint/issues/123)) |
 | `title_position` | SMALLINT | Where the headings in `title1`-`title3` go. `NULL` = before the verse (the normal case). A number = 0-based character offset into **`text`** (tags included, code points), for a heading that falls *inside* a verse. Added by migration `019` |
 | `text_hash` | BYTEA | `md5(text_plain)`, set by the same trigger |
 | `embedded_text_hash` | BYTEA | The `text_hash` the stored embeddings were computed from; a row is stale when it differs from `text_hash` |
-| `embedding`, `embedding_labse` | VECTOR(384), VECTOR(768) | MiniLM and LaBSE embeddings of `text_plain` |
+| `embedding`, `embedding_labse` | VECTOR(384), VECTOR(768) | MiniLM and LaBSE embeddings of `bibleget_embedding_text(book, text)` (see below) |
 
 **`bibleget_plain_text(text)`** is an `IMMUTABLE` SQL function. It removes `<sm>`, `<i>`, `<sup>` (inline: no space), turns the line/block tags (`po`, `pof`, `pol`, `poi`, `poil`, `poif`, `pos`, `po3`, `po3l`, `pr`, `bq`, `bqf`, `bql`, `speaker`) and `<br>` into spaces, collapses whitespace and trims. Anything else in angle brackets is left alone on purpose -- VGCL's `<Aleph>`, `<Sponsa>` … are content, not formatting (see [[Known Data Issues]]). So `L<sm>ORD</sm>` becomes `LORD`, and a search for `LORD` or a phrase split across two poetic lines matches.
+
+**`bibleget_embedding_text(book, text)`** (migration `022`) is what `scripts/compute_embeddings.py` embeds. It is `bibleget_plain_text(text)`, except for a Psalms verse (book 23) whose superscription stands on its own untagged line before the first poetic line, e.g. NABRE Ps 23:1 `A psalm of David.⏎<pof>The L<sm>ORD</sm> is my shepherd;</pof>…`. Everything before that line is left out of the embedding.
+
+Embedding the superscription made short queries miss the verse: "the LORD is my shepherd" ranked Ps 23:1 11th (LaBSE), and 1st without it. The superscription stays in `text`/`text_plain` and in keyword search. The rule applies to NABRE, LUZZI and VGCL; editions without poetic markup can't be split reliably.
+
+If the rule changes, set `embedded_text_hash = NULL` on the rows whose result changes, as 022 does; `text_hash` only tracks `text_plain`.
 
 Each table also has a `{VERSION}_text_plain_fts` GIN index on `to_tsvector(ts_language, text_plain)`.
 
@@ -76,7 +82,7 @@ The `{VERSION}_title_position_check` constraint rejects an offset that
 
 The character *before* the offset is deliberately not required to be a space: it may be `.`, `>` or a space depending on how the edition's text is laid out.
 
-As of 2026-11-14 only LUZZI uses it (2 Kgs 25:21, Neh 7:73, John 12:36, Acts 9:19).
+As of 2026-11-14 it is used by LUZZI (2 Kgs 25:21, Neh 7:73, John 12:36, Acts 9:19) and VGCL (Ps 118:1, `Alleluja.` ▶ `Aleph`).
 
 ### The Unique Key: `bcv`
 

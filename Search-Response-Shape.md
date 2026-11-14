@@ -44,7 +44,7 @@ The three sibling search endpoints (`/v3/search/keyword`, `/v3/search/semantic`,
 | `chapter` | int | Chapter number. |
 | `verse` | int | Verse number. Always an integer; sub-verse labels are not currently surfaced on search results (see [[Lettered Sub-Verses]]). |
 | `text` | string | The verse text as the edition formats it: may contain newlines and layout tags (`<pof>`, `<po>`, `<sm>`, `<i>`, …; NABRE and LUZZI). Use this for rendering. |
-| `text_plain` | string | The same text with the layout tags removed and whitespace collapsed (see [[Database Schema#postgresql-only-columns]]). This is the text that keyword search matched and that the embeddings were computed from. |
+| `text_plain` | string | The same text with the layout tags removed and whitespace collapsed (see [[Database Schema#postgresql-only-columns]]). This is the text that keyword search matched. The embeddings were computed from it too, except that psalm superscriptions are left out. |
 | `score` | float \| null | Relevance signal. Per-endpoint semantics below. |
 | `canonical_order` | int | Per-response 1-based rank in canonical order, partitioned per `version`. |
 
@@ -58,6 +58,7 @@ The `score` field carries a relevance signal whose precise meaning depends on th
 | `/v3/search/keyword` `match=boolean` | `ts_rank_cd` cover-density | unbounded float, typically small positives | higher = more relevant |
 | `/v3/search/keyword` `match=exact` | -- | always `null` | regex word-boundary match has no relevance signal |
 | `/v3/search/semantic` | `1 - cosine_distance` | `[-1, 1]`, typically `[0, 1]` for normalized text embeddings | higher = more similar |
+| `/v3/search/hybrid` | weighted Reciprocal Rank Fusion, `Σ wᵢ / (k + rankᵢ)`; per-leg rank/score in `components` | small positives, e.g. `~0.03` at `k=60` | higher = more relevant |
 | `/v3/search/similar` | `1 - cosine_distance` | `[-1, 1]`, typically `[0, 1]` for normalized text embeddings | higher = more similar |
 
 **Scores are query-relative.** Two scores from different queries are not directly comparable, even within the same endpoint. They are intended for ordering rows *within one response*, not across responses.

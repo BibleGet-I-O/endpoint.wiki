@@ -86,7 +86,7 @@ Both systems have 150 Psalms, but the numbering differs between Psalm 9 and Psal
 - Vulgata Clementina, the traditional Latin Vulgate
 - Supplementary Esther pattern: ch 1-10 (Hebrew + Greek base) plus ch 11-16 (Greek additions)
 - Cross-references in `versedescr` use Vulgate chapter:verse numbering (e.g., `11:2`, `16:24`)
-- **Source:** the Clementine Vulgate Project text (vulsearch.sourceforge.net), mirrored at [BibleGet-I-O/Clementine-Vulgate](https://github.com/BibleGet-I-O/Clementine-Vulgate). The source markup still embedded in the text (`[` `]`, `<Aleph>`, `<Sponsa>`, …) and the truncated Sir 1:1 are tracked in [[Known Data Issues]].
+- **Source:** the Clementine Vulgate Project text (vulsearch.sourceforge.net), mirrored at [BibleGet-I-O/Clementine-Vulgate](https://github.com/BibleGet-I-O/Clementine-Vulgate). Its markup is stored as in the other editions: poetry as `<pof>`/`<po>`/`<pol>`, Song of Songs speakers as `<speaker>`, and acrostic letters and the few headings in `title1`. See [[Known Data Issues]].
 - Uses Vulgate Psalm numbering
 
 ### DRB (English)
@@ -106,6 +106,6 @@ Both systems have 150 Psalms, but the numbering differs between Psalm 9 and Psal
 - 66 books (no deuterocanonical books)
 - Daniel has 12 chapters (no Susanna, no Bel and the Dragon)
 - No verseorigin or verseequiv usage
-- **Source:** the 1925 printing of Giovanni Luzzi's *Riveduta* by the Società Biblica Britannica e Forestiera, following the Libreria Sacre Scritture edition (Rome 1990, ISBN 88-237-1051-0). The digital text came from LaParola.net ("Luzzi/Riveduta") and was imported in 2015. This is recorded in `versions_available.notes`.
+- **Source:** the 1925 printing of Giovanni Luzzi's *Riveduta* by the Società Biblica Britannica e Forestiera, following the Libreria Sacre Scritture edition (Rome 1990, ISBN 88-237-1051-0). The digital text came from LaParola.net ("Luzzi/Riveduta") and was imported in 2015. This is recorded in `versions_available.notes`. The original import file is mirrored at [BibleGet-I-O/Luzzi-Riveduta](https://github.com/BibleGet-I-O/Luzzi-Riveduta); its README documents the file format.
 - **Section headings** are in `title1`-`title3` (1,651 verses). Four of them fall inside a verse and use `title_position` (see [[Database Schema#mid-verse-headings-title_position]]).
 - **Formatting (PostgreSQL):** poetic lines use `<pof>` / `<po>` / `<pol>`; the source's italics (words supplied by the translator) are kept as `<i>`.

@@ -110,33 +110,31 @@ The 2015 importer mishandled the source file's markup:
 
 All 31,094 LUZZI rows now match the source. Migrations `015`-`018` were applied to both backends; `019`/`020` only to PostgreSQL. PRs [#172](https://github.com/BibleGet-I-O/endpoint/pull/172) and [#173](https://github.com/BibleGet-I-O/endpoint/pull/173).
 
-## ⚠️ VGCL: Sirach 1:1 Truncated at 900 Characters
+## ✅ VGCL: Source Markup Left in the Text; Sirach 1:1 Truncated (resolved 2026-11-14, PostgreSQL)
 
-In the Clementine Vulgate Project source (BibleGet's mirror: [BibleGet-I-O/Clementine-Vulgate](https://github.com/BibleGet-I-O/Clementine-Vulgate), `src/utf8/Sir.lat`), the Prologue of Sirach and verse 1 share one line, `1:1`. Together they are 1,701 characters.
+VGCL comes from the Clementine Vulgate Project text. BibleGet's mirror is [BibleGet-I-O/Clementine-Vulgate](https://github.com/BibleGet-I-O/Clementine-Vulgate), `src/utf8/*.lat`. The importer turned `/` (poetic line break) into a newline and dropped `\` (paragraph break). It left the rest of the source markup in the verse text, where it showed up in quotes, keyword search and embeddings.
 
-The `text` column is `VARCHAR(900)`, so the stored row stops mid-Prologue at exactly 900 characters (`…Nam deficiunt verba hebraica, quando fuer`). Verse 1 proper, `Omnis sapientia a Domino Deo est…`, is missing entirely.
+The source has no other section headings, so nothing else was lost.
 
-Fixing it needs either a wider `text` (and `text_plain`) column for VGCL, or the Prologue stored somewhere other than verse 1.
+Separately, the source puts Sirach's Prologue and verse 1 on one line, `1:1`, 1,701 characters long. The `VARCHAR(900)` column cut it mid-Prologue (`…Nam deficiunt verba hebraica, quando fuer`), and verse 1, `Omnis sapientia a Domino Deo est…`, was missing entirely.
 
-Apart from this row, all 35,809 VGCL source verses match the database once the source's markup is accounted for. That check was run on 2026-11-14 against staging PG; Esther's sub-verse rows were matched separately.
+**Fix.** Migration `021` is generated from the mirror by `scripts/format_vgcl_from_source.py` (PR [#176](https://github.com/BibleGet-I-O/endpoint/pull/176)). It applies to PostgreSQL only; v3 MariaDB still has the old text.
 
-## ⚠️ VGCL: Source Markup Left in or Dropped from the Text
-
-The Clementine Vulgate Project text files use their own markup. The importer converted `/` (poetic line break) to a newline. It handled the other markup as follows:
-
-| Source markup | Count in source | Meaning | In the database |
+| Source markup | Count | Was | Now |
 |---|---:|---|---|
-| `[` … `]` | 950 pairs | Start and end of a poetic passage | **Kept as literal brackets**, e.g. `Psalmus David. [Dominus regit me` |
-| `\` | 2,085 | Paragraph break | Dropped |
-| `<Aleph>` … `<Thau>` | 154 | Hebrew acrostic letters: Ps 118 (Vulgate numbering), Lam 1-4 | Kept inline |
-| `<Sponsa>`, `<Sponsus>`, `<Chorus …>` | 42 | Speakers in the Song of Songs | Kept inline |
-| `<Prologus>` | 2 | Sir 1:1 and Lam 1:1 | Kept inline |
-| `<Oratio Jeremiæ prophetæ>` | 1 | Heading of Lam 5 | Kept inline |
-| `<Exemplar epistolæ …>` | 1 | Heading of Bar 6 (Letter of Jeremiah) | Kept inline |
+| `[` … `]` poetic passage | 950 pairs | literal brackets in 943 verses | `<pof>` (first line) / `<po>` / `<pol>` (last line). Prose before `[` or after `]` stays an untagged line, e.g. `Psalmus David.⏎<pof>Dominus regit me…` |
+| `<Sponsa>`, `<Sponsus>`, `<Chorus …>` | 42 | literal | `<speaker>Sponsa</speaker>` at the start of the line, like NABRE's `<speaker>W</speaker>` |
+| `<Aleph>` … `<Thau>` (Ps 118, Lam 1-4) | 154 | literal | `title1`. Ps 118:1 `Alleluja.⏎<pof>Beati…` has `title_position = 10` |
+| `<Prologus>` (Sir 1:1, Lam 1:1), `<Oratio Jeremiæ prophetæ>` (Lam 5:1), `<Exemplar epistolæ …>` (Bar 6:1) | 4 | literal | `title1` |
 
-The source has no other section headings, so nothing else was lost on import. Its `(` `)` are ordinary parentheses.
+- **Sir 1:1** is restored in full. To fit it, `text`/`text_plain` were widened to `VARCHAR(2000)` in every PG edition.
+- **Overall:** 10,898 rows were updated and 157 verses got a heading. The 2,002 rows whose `text_plain` changed were re-embedded.
 
-The kept markup leaks into quotes, keyword search and embeddings. `bibleget_plain_text()` leaves `<…>` it does not know untouched, so these markers are also in `text_plain`.
+### ⚠️ Remaining
+
+- **Lam 1:1 `Aleph`.** The verse has two headings: `Prologus` before the verse and `Aleph` before the poem inside it. `title1`-`title3` share one `title_position`, so only `Prologus` is stored. Restore the `Aleph` if headings ever get one position each.
+- **Paragraph breaks.** The source's 2,085 `\` paragraph breaks are still dropped; the schema has no paragraph construct.
+- **Leading spaces.** Untouched VGCL rows still start with a space (` In principio…`). `text_plain` is trimmed, so search and embeddings are unaffected.
 
 ## ⚠️ General: verseequiv Convention Inconsistency
 
