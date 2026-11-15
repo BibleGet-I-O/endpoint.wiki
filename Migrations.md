@@ -1,0 +1,155 @@
+# Migrations
+
+The numbered SQL files in `migrations/` of the endpoint repository change the PostgreSQL database (`bibleget_dev`) served by the v4 codebase. This page explains how they are applied and summarizes migrations `019`-`030`. Earlier migrations are described on the pages that document their effects (mainly [[Known Data Issues]] and [[Database Schema]]).
+
+The legacy v3 MariaDB database is frozen and is not covered by these migrations. The exceptions are `015`-`018` (LUZZI text, provenance, wider title columns and headings), which were applied to both backends.
+
+## Applying migrations
+
+`migrations/production-schema.sql` is the **MariaDB-era baseline**: the schema of the tables as they were copied from MariaDB. `migrations/migrate-mariadb-to-pgsql.sh` creates that schema and copies the data.
+
+The numbered migrations are **not** part of the baseline. They add the embedding columns, `text_plain` and `title_position`, the markup validator and its per-edition constraints, and the edition data repairs. Apply them in numeric order once the copy script has finished, because several of them change or check the copied data:
+
+```sh
+for f in migrations/0[0-9][0-9]-*.sql; do psql -v ON_ERROR_STOP=1 ... -f "$f"; done
+```
+
+Ordering matters. For example, `019` creates `bibleget_plain_text()`, which the guards of `020`-`030` use. `025` expects the 1 Chr 1 rows as the import left them, and `030` validates the markup that `020`, `021` and `023` write.
+
+Gaps in the numbering:
+
+- `007`, `009` and `011` were one-time data fills that had already been applied live. They were removed from the repository (endpoint commit `2b0ec41`). What they did is recorded in [[Known Data Issues]] and [[NABRE Verse Anomaly Audit]].
+- `014` (dropping the MiniLM column for LaBSE) is a deferred destructive migration. It lives in `docs/future-migrations/` so that applying `migrations/*.sql` cannot run it by accident.
+
+### Guards and idempotency
+
+Every migration from `019` on can be run twice. The data migrations are generated, and every statement is guarded:
+
+- **Rows are found by identity.** An `UPDATE` is keyed on `"verseID"` or on the `bcv` identity (`book, chapter, verse, verseequiv, verseorigin`). It is also guarded on the row's current `text` or `text_plain`, so once the migration has been applied nothing matches.
+- **Wording is checked.** Formatting-only migrations (`020`, `023`) also require `bibleget_plain_text(new text)` to equal the current plain text, so they cannot change the wording.
+- **Structural migrations check row counts.** `025`, `027` and `028` check the expected row counts and raise an exception (or skip with a `NOTICE`) when the data is not what they were generated from.
+
+Do not edit a generated migration by hand. Regenerate it with the script named in its header. The CEI2008 and NABRE source archives (`BibleGet-I-O/CEI2008-bibbiaedu`, `BibleGet-I-O/NABRE-source`) are private because the texts are copyrighted. The LUZZI and VGCL sources are public mirrors ([Luzzi-Riveduta](https://github.com/BibleGet-I-O/Luzzi-Riveduta), [Clementine-Vulgate](https://github.com/BibleGet-I-O/Clementine-Vulgate)).
+
+### Re-embedding afterwards
+
+Only `embedding_labse`, the default column, tracks `text_hash`. A row is stale when `embedded_text_hash` differs from `text_hash`. The MiniLM `embedding` column is only filled where it is `NULL`. After a migration that changes `text_plain` or adds rows, re-embed in this order:
+
+1. Run `UPDATE "<T>" SET embedding = NULL WHERE text_hash IS DISTINCT FROM embedded_text_hash`.
+2. Run `scripts/compute_embeddings.py`, which fills LaBSE for the stale rows.
+3. Run `scripts/compute_embeddings.py --column embedding`, which fills MiniLM for the rows nulled in step 1.
+
+Migrations that need this step are marked "yes" in the table below. The others change only layout, headings, `verseID` or constraints, and they carry embeddings and hashes over unchanged.
+
+## Overview: 019-030
+
+| # | File | Editions | What it does | Re-embed | PR |
+|---|------|----------|--------------|----------|----|
+| `019` | `019-add-text-plain-and-title-position.sql` | all | Adds `text_plain` (derived) and `title_position`; adds the plain-text normalizer and the title-position guard | yes (rows whose markup changes the words) | [#173](https://github.com/BibleGet-I-O/endpoint/pull/173) |
+| `020` | `020-luzzi-formatted-text.sql` | LUZZI | Formatted text (poetic lines, italics); 4 mid-verse headings | no | [#173](https://github.com/BibleGet-I-O/endpoint/pull/173) |
+| `021` | `021-vgcl-source-markup.sql` | VGCL (+ all: `text` widened) | Source markup stored as tags and headings; Sir 1:1 restored; `text`/`text_plain` widened to 2000 | yes | [#176](https://github.com/BibleGet-I-O/endpoint/pull/176) |
+| `022` | `022-embedding-text-without-psalm-superscriptions.sql` | NABRE, LUZZI, VGCL | `bibleget_embedding_text()`: psalms embedded without their superscription | yes (rows marked stale) | [#176](https://github.com/BibleGet-I-O/endpoint/pull/176) |
+| `023` | `023-cei2008-formatted-text.sql` | CEI2008 | Poetic layout and section headings from bibbiaedu.it | no | [#179](https://github.com/BibleGet-I-O/endpoint/pull/179) |
+| `024` | `024-rebuild-in-order-function.sql` | (function) | `bibleget_rebuild_in_order()` | no | [#179](https://github.com/BibleGet-I-O/endpoint/pull/179) |
+| `025` | `025-cei2008-restore-verses.sql` | CEI2008 | 52 verses restored, merged/misnumbered verses split; table rebuilt in reading order | yes | [#179](https://github.com/BibleGet-I-O/endpoint/pull/179) |
+| `026` | `026-cei2008-wording-corrections.sql` | CEI2008 | 373 rows corrected to the published wording | yes | [#179](https://github.com/BibleGet-I-O/endpoint/pull/179) |
+| `027` | `027-rebuild-editions-in-reading-order.sql` | NABRE, VGCL, NVBSE, DRB, LUZZI, BLPD | Blocks appended after Revelation moved back; `verseID` renumbered 1..n | no | [#179](https://github.com/BibleGet-I-O/endpoint/pull/179) |
+| `028` | `028-nabre-numbers-25-19-26-19.sql` | NABRE | Num 25:19 relabelled, missing 26:19 restored | yes (one new row) | [#181](https://github.com/BibleGet-I-O/endpoint/pull/181) |
+| `029` | `029-nabre-section-headings.sql` | NABRE | 3,432 verses get their section headings back (62 mid-verse) | no | [#181](https://github.com/BibleGet-I-O/endpoint/pull/181) |
+| `030` | `030-markup-validator.sql` | all | `bibleget_markup_ok()` and a `<T>_markup_check` constraint on every edition | no | [#182](https://github.com/BibleGet-I-O/endpoint/pull/182) |
+
+Dependencies beyond plain numeric order: `020` needs `015`; `025` needs `023` and `024`; `026` keys its rows on identity because `025` renumbers `verseID`; `027` and `028` need `024`; `029` needs `028`.
+
+## 019: `text_plain` and `title_position`
+
+Splits the two jobs of `text` ([#123](https://github.com/BibleGet-I-O/endpoint/issues/123)). `text` stays the formatted text, for rendering. `text_plain` is derived from it by `bibleget_plain_text()`, and keyword search and embeddings read it. The `update_text_hash` trigger sets `text_plain` and hashes it on every write, including a direct write to `text_plain` or `text_hash`, so the two columns cannot drift.
+
+The migration also adds `title_position`, an offset into `text` for a heading that falls inside a verse. The `<T>_title_position_check` constraint (`bibleget_title_position_ok()`) keeps the offset on a token boundary.
+
+Embedding freshness is carried over where `text` and `text_plain` differ only in whitespace. Both models give bit-identical vectors for those. The migration rewrites every row, so run `VACUUM ANALYZE` afterwards. See [[Database Schema#postgresql-only-columns]].
+
+## 020: LUZZI formatted text
+
+Generated by `scripts/repair_luzzi_from_source.py --emit formatted` from `luzzi.txt`. It restores the poetic lines (Psalms only, the only book the source lays out line by line) and the italics into `text` for 2,847 verses, using the NABRE tag set. It also sets `title_position` for the four mid-verse headings. Every update asserts that the new text normalizes back to the current plain text, so `text_plain` and the embeddings do not change. See [[Known Data Issues]] (LUZZI entry).
+
+## 021: VGCL source markup
+
+Generated by `scripts/format_vgcl_from_source.py` from the Clementine Vulgate mirror. It stores the source's `[`…`]` poetry as `<pof>`/`<po>`/`<pol>` and the Song of Songs speakers as `<speaker>`. Acrostic letters and the few headings go into `title1`. In all, 10,898 rows change and 157 get a heading.
+
+The migration also restores the truncated Sir 1:1 (Prologue + verse 1). To fit it, `text` and `text_plain` are widened to `VARCHAR(2000)` in every edition. See [[Known Data Issues]] (VGCL entry).
+
+## 022: Psalms embedded without their superscription
+
+Adds `bibleget_embedding_text(book, text)`, which `compute_embeddings.py` embeds. It is `bibleget_plain_text(text)`, except for a Psalms verse whose superscription stands on its own untagged line before the first poetic line: there the superscription is left out. Quotes and keyword search are unchanged. The affected rows (NABRE 60, LUZZI 114, VGCL 82 per the CHANGELOG) get `embedded_text_hash = NULL` so they are re-embedded. See [[Database Schema#postgresql-only-columns]].
+
+## 023: CEI2008 formatted text and headings
+
+Generated by `scripts/format_cei2008_from_source.py` from the private archive of bibbiaedu.it, the publisher's site and the only digital CEI 2008. CEI2008 had been imported as flat text.
+
+- **Poetic layout.** The site's line breaks are stored in the NABRE tag set: `<po>`/`<poi>` by indentation, with `f`/`l` variants at stanza starts and ends. Lead-ins ending in `:` and psalm superscriptions stay untagged lines.
+- **Headings.** 552 verses get section headings in `title1`-`title3`. The site has headings only for Gen, Ex, Lv, Nm and Psalms; psalm acrostic letters are included.
+- **Mid-verse headings.** Three of them use `title_position`: Gen 2:4, and the acrostic letters in Ps 10:8 and Ps 37:28.
+- **Wording is left alone.** Like `020`, the migration may not change the wording. Where the site's wording differs only slightly (spacing, stress accents, Sirach's `⊥`), the site's layout is put onto our characters. Larger differences, and rows missing on either side, are left for review in the archive's reports. Those include Esther and the damaged 1 Chr 1, which `025` then repairs.
+
+## 024: `bibleget_rebuild_in_order()`
+
+A PL/pgSQL function that rebuilds an edition table with `"verseID"` renumbered 1..n in a given order and the rows physically written in that order. Columns, constraints, indexes (including HNSW), triggers and the `verseID` sequence are carried over. It is used by `025`, `027` and `028`. See [[Stored Procedures#bibleget_rebuild_in_order]].
+
+## 025: CEI2008 verses restored
+
+Generated by `scripts/repair_cei2008_from_source.py --emit structure`. Structure (which verses exist and what each contains) was checked against the 1974 CEI text on vatican.va; the wording follows bibbiaedu.it. The migration fixes verses that the original import lost, merged or misnumbered, inserting 52 rows:
+
+| Case | Fix |
+|------|-----|
+| 1 Chr 1 | The import had kept 9 rows of fragments from later in the chapter as verses 1-9. They are replaced by the chapter's 54 verses (9 rows rewritten, 45 inserted) |
+| 1 Sam 1:17 / 2:17 | 2:17 had been appended to 1:17. It is split off and inserted in chapter 2 |
+| Num 25:19 | "Dopo il flagello" had been stored as a `[25,19 …]` prefix of 26:1. It becomes its own row 25:19 |
+| Rev 22:21 | Missing; inserted |
+| Is 10:17-19, Sir 28:24-25, Sir 43:16-17 | CEI 2008 reorders half-verses here (Is 10:17, 18a, 19, 18b; Sir 28:24a, 25b, 24b, 25a; Sir 43:17a, 16, 17b). The halves are stored as lettered rows in reading order (see [[Lettered Sub-Verses]]) |
+| Job 31:35-40 | CEI 2008 reads 38, 39, 40a, 35, 36, 37, 40b. The import had numbered these rows 35-41, with "a"/"b" glued into the text. They are renumbered and identified by content |
+| Job 30:3/4, Jas 5:2/3, Rom 9:11/12 | Words attached to the neighbouring verse are moved back |
+| Sir 17:9/10 | The texts of the two rows were swapped |
+| Bar 5:9 / 6:1 | The superscription of the Letter of Jeremiah had been appended to 5:9. It becomes 6:1's heading, as in VGCL |
+
+The table is then rebuilt in reading order with `bibleget_rebuild_in_order()`. This also moves back the rows the import had appended after Revelation: Ps 119:82-176, Rev 15:4 and all of Esther (its internal order is unchanged). The table ends with 35,720 rows, `verseID` 1-35,720. `CEI2008_idx` is recomputed for the affected books, except Esther.
+
+## 026: CEI2008 wording corrections
+
+Generated by `scripts/repair_cei2008_from_source.py --emit wording`. In 373 rows, the site's words, editorial marks (`⌈ ⌉`, `⊥`), dashes and spacing are adopted, e.g. a name corrected from Bersabea to Betsabea. Where a stress accent is the only difference, ours is kept.
+
+Rows changed by `025` are not touched, and neither is Esther, which is left for a separate review. Rows are keyed on the verse's identity rather than `verseID`, which `025` renumbers. Ps 25:5's acrostic letter "Vau", typed by the site as a word of the verse, is dropped, because the verse already has a heading and a verse can hold only one heading position ([#177](https://github.com/BibleGet-I-O/endpoint/issues/177)).
+
+## 027: Other editions rebuilt in reading order
+
+A scan of every edition found blocks of rows that the imports had appended after Revelation. These blocks sorted after the end of the Bible in `verseID` and sat at the end of the heap. `027` moves each block back with `bibleget_rebuild_in_order()`:
+
+| Edition | Block | Moved to |
+|---------|-------|----------|
+| NABRE | Esther, 270 Greek sub-verse rows | after the rest of Esther |
+| VGCL | Esther, 261 Greek rows | after the rest of Esther |
+| NVBSE | Ezek 40:43b; Esther, 167 Hebrew rows | after 40:43a; after the rest of Esther |
+| DRB | Isaiah + Jeremiah, 2,655 rows; Esther, 174 Greek rows | after Sirach (the Douay order); after the rest of Esther |
+
+DRB keeps 1-2 Maccabees after Malachi, which is that edition's own order. LUZZI and BLPD were in order but had gaps in `verseID`, so they are renumbered 1..n. DIVCOM was already contiguous. Each block is checked first (expected book and row count). If the check fails, the edition is skipped with a `NOTICE`. Each moved block keeps its internal order; the interleaving of Esther's Hebrew and Greek rows is a separate question (see [[Esther Greek and Hebrew Variants]]).
+
+## 028: NABRE Num 25:19 / 26:19
+
+Found while lining NABRE up with the publisher's SCML files. The row "After the plague" (NAB 25:19, which the NABRE prints at the head of chapter 26) was stored as 26:19, and the real 26:19 ("The sons of Judah…") was missing. The row is relabelled 25:19, 26:19 is inserted, NABRE is rebuilt in reading order, and `NABRE_idx` is recomputed for Numbers. The new row has no embedding until `compute_embeddings.py` runs.
+
+## 029: NABRE section headings
+
+Generated by `scripts/nabre_headings_from_scml.py` from the publisher's SCML files (private archive `BibleGet-I-O/NABRE-source`). The 2015 import had dropped every heading. 3,432 verses now carry them in `title1`-`title3`. They include book divisions, section headings, bold run-in headings, psalm subtitles, and psalm stanza numerals and acrostic letters.
+
+- **Mid-verse headings.** 62 headings fall inside a verse and get a `title_position`, e.g. Tob 3:11. These updates are also guarded on `md5(text)`.
+- **Psalm stanza numerals.** In 41 psalms the numeral that follows the superscription is stored with the headings before verse 1, because a verse has only one `title_position` ([#177](https://github.com/BibleGet-I-O/endpoint/issues/177)).
+- **Esther.** Esther's Greek additions are matched to NABRE's lettered sub-verses.
+
+Only titles change; `text` and the embeddings do not.
+
+## 030: Markup validator
+
+Adds `bibleget_markup_ok(text)` and a `<T>_markup_check` constraint, `CHECK (bibleget_markup_ok(text))`, on every edition. A verse whose markup is malformed is now rejected on `INSERT`/`UPDATE`. The constraint is added `NOT VALID` and then validated table by table, so no table is scanned while `ACCESS EXCLUSIVE` locks are held. `bibleget_rebuild_in_order()` copies it like every other `CHECK` constraint.
+
+Before adding the constraint, the migration fixes 10 NABRE rows that had a stray line break inside a tag pair, left over from the 2015 SCML conversion: Gen 3:18, 9:27, 48:16; Ps 71:18, 81:8, 86:2, 144:10; Sg 3:10; Lk 1:74; 2 Tm 3:9. Only whitespace moves, so their embeddings are unchanged.
+
+`scripts/markup.py` is the Python mirror of the check, used by the data generators to refuse malformed output. The rules are on [[Database Schema#allowed-markup-in-text]].
