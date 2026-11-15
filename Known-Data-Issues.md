@@ -166,9 +166,9 @@ After `025`, CEI2008 has 35,720 rows (52 inserted) with `verseID` 1-35,720, and 
 
 ### ⚠️ Remaining
 
-- **Esther is not aligned.** `025` only moved Esther back into place, without changing its internal order, and `026` deliberately skipped it. Its HEBREW/GREEK rows have not been compared with the site's text, and the reading order of the Hebrew and Greek rows is still open (see [[Esther Greek and Hebrew Variants]]). `CEI2008_idx` was not recomputed for Esther.
+- **Esther.** `025` only moved Esther back into place and `026` skipped it. The formatter could not line it up because bibbiaedu.it prints each chapter twice under the same labels (Greek, then Hebrew); it now splits the page and matches each block to rows of that `verseorigin`, and `032` ([#183](https://github.com/BibleGet-I-O/endpoint/pull/183)) formats the 4 rows that change. Still open: Est 8:2 (both texts) and Hebrew 9:30 are missing, and 11 rows are truncated or spliced ([#185](https://github.com/BibleGet-I-O/endpoint/issues/185)); whether to adopt CEI 2008's `⌈ ⌉` / `⊥` signs in Esther, which our text drops or writes as `[ ]`. `CEI2008_idx` was not recomputed for Esther.
 - **Unmatched rows.** The rows listed in the archive's `reports/unmatched.tsv` by `023` and not covered by `025` still need review.
-- **Psalm superscription embeddings.** Since `023`, about 50 CEI2008 Psalms rows (53 in `023`'s output) start with an untagged superscription line. `bibleget_embedding_text()` (migration `022`) now leaves that line out, but `023` kept `text_plain` and `text_hash` unchanged, so these rows were not marked stale. Their stored embeddings still include the superscription until they are recomputed (set `embedded_text_hash = NULL` on them, as `022` does for the other editions).
+- ✅ **Psalm superscription embeddings.** Since `023`, 53 CEI2008 Psalms rows start with an untagged superscription line, which `bibleget_embedding_text()` (migration `022`) leaves out, but `023` kept `text_hash` unchanged, so they were not marked stale. Migration `031` ([#183](https://github.com/BibleGet-I-O/endpoint/pull/183)) marks them stale; on staging they were re-embedded on 2026-11-15.
 - **Omitted verses** (`]`, `[]`): see below.
 
 ## ✅ NABRE: Section Headings Dropped; Num 25:19 / 26:19 (resolved 2026-11-14, PostgreSQL)
@@ -241,6 +241,14 @@ The convention divide persists, with one new wrinkle: CEI2008 is now **mixed** (
 Since then, migration `025` has written `NULL` (not `''`) in the CEI2008 rows it rewrote or inserted (1 Chr 1, 1 Sam 1:17 / 2:17, Num 25:19 / 26:1, Job 31, Rev 22:21, …), so CEI2008's NULL count has grown and its lettered count changed. The table above is not updated.
 
 Standard going forward should be `NULL` for absent sub-verses. Until normalization is complete, queries should use `(verseequiv IS NULL OR verseequiv = '')` for compatibility with both conventions.
+
+## ⚠️ NABRE: Wis 12:1, Sir 33:20-21 and Sir 41:14-15 Stored Out of Place
+
+Found by the verse-structure snapshots ([[Versification Differences]]) and checked against the NABRE source: Wis 12:1 is stored as a second 11:26 (so Wis 12 starts at verse 2); Sir 33 is printed 20a, 21, 20b but stored 20a, 20b, 21; Sir 41 is printed 14b, 15, 14a but stored 14a, 14b, 15. Tracked in [#185](https://github.com/BibleGet-I-O/endpoint/issues/185), with a test case for each.
+
+## ⚠️ BLPD: Isaiah Truncated at Chapter 64
+
+Isaiah (book 29) has 64 chapters; 65 and 66 are missing. See [#185](https://github.com/BibleGet-I-O/endpoint/issues/185).
 
 ## ⚠️ BLPD: Jeremiah Truncated at Chapter 50
 

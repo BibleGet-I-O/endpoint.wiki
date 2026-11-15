@@ -18,6 +18,7 @@ Technical documentation for the BibleGet I/O API, focusing on the standardized d
 - [[Lettered Sub-Verses]] -- Handling verse subdivisions (`verseequiv`) across editions
 - [[Deuterocanonical Books]] -- Catholic vs Protestant canon differences in the schema
 - [[Psalms Numbering]] -- Vulgate vs Hebrew numbering and the chapter-swap mapping
+- [[Versification Differences]] -- Verses across chapter boundaries, printed out of order or split, per edition; snapshots and tests
 
 ### Reference
 - [[Book Numbering]] -- The 1-73 book numbering system and section groupings
