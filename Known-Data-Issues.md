@@ -6,6 +6,10 @@ Status legend: ✅ resolved · ⚠️ open · 🔍 needs investigation. Last ver
 
 Unless noted otherwise, every issue below was reproduced in **both** backends — the PG migration preserved row counts exactly across all 8 editions but inherited the data quality issues. Migration-specific regressions are called out under "PostgreSQL migration regressions" at the bottom.
 
+## ✅ NABRE: `Wis11:26` and `John7:53` Out of Bounds (resolved 2026-11-15)
+
+`NABRE_idx` stored `12:1` as the last verse of Wis 11 (the API read it as 12, so `Wis11:26` failed with "the last possible verse is 12") and counted John 7:53 under chapter 8, where NABRE prints it (`John7:53` failed with "the last possible verse is 52"). Migration `035` recomputes NABRE's index by verse number and checks every `*_idx` table for non-integer tokens; the API logs any it finds. Other editions' verse counts that don't match their rows (BLPD, NVBSE) are [#187](https://github.com/BibleGet-I-O/endpoint/issues/187).
+
 ## ✅ NVBSE: Empty Index Table (resolved)
 
 The `NVBSE_idx` table has been regenerated and now contains the expected 73 rows (one per book). The original regeneration call was:
@@ -55,7 +59,7 @@ Resolved on 2026-05-09 in [PR #118](https://github.com/BibleGet-I-O/endpoint/pul
 
 Pre-flight audit verified that all 8 anomalous rows had identical text in `NABRE_old`, and that the 2 `NABRE_old`-only anomalies (Job 9 `'10:1'`, John 8 `'7:53'`) had already been correctly relocated to canonical numeric positions in `NABRE`. See [[NABRE Verse Anomaly Audit]] for the full audit.
 
-Live API smoke-tested post-migration: `Sir41:16` now returns both sub-verses with `verseequiv ∈ {'16a','16b'}`, and NABRE's Wis 12:1 is returned with `Wis11:26` (a request for `Wis12:1` finds no row, since NABRE's chapter 12 starts at verse 2). `NABRE_old` is left as VARCHAR (legacy backup, not used by the live API).
+Live API smoke-tested post-migration: `Sir41:16` now returns both sub-verses with `verseequiv ∈ {'16a','16b'}`, and NABRE's Wis 12:1 was returned with `Wis11:26` (a request for `Wis12:1` found no row). Since 2026-11 a reference selects it by its label instead: see [[Versification Differences]]. `NABRE_old` is left as VARCHAR (legacy backup, not used by the live API).
 
 ## ⚠️ NVBSE: Inline Cross-Reference Numbers in Daniel 3:91–100
 

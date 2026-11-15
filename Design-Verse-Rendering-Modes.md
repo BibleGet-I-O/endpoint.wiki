@@ -1,6 +1,6 @@
 # Design: Verse Rendering Modes
 
-**Status:** Draft / RFC. Not yet implemented.
+**Status:** Draft / RFC. Not yet implemented, except for how queries select backward-bridge rows (2026-11, see "Backward-bridge rows and the three modes").
 
 This page proposes a coherent way to serve verse data for three distinct presentation needs from a single source-of-truth data store. It is the companion design to [[Design Footnotes]] and the [[NABRE Verse Anomaly Audit]] — both of which surfaced the same underlying tension between *editorial faithfulness* and *predictable data semantics*.
 
@@ -155,11 +155,11 @@ The two-row storage we use for Job 9:35 / Wis 11:26 already works for all three 
 
 | Mode | Behavior at chapter 9 of Job |
 |------|------------------------------|
-| `data` (default) | Range `9:33-35` returns 4 rows (33, 34, 35-canonical, 35-bridge). Caller dedupes if it cares; rows have distinct text and distinct `verseequiv` so they are not duplicates of each other. |
+| `data` (default) | A reference selects by the number the edition prints (decided 2026-11, migration `035` and `src/Util/PrintedLabel.php`). `9:33-35` returns 33, 34, 35; `10:1` returns the bridge row (`verseequiv = '10:1a'`, reported as chapter 10, verse 1) and then 10:1; `9:35-10:2` returns 35, 10:1a, 10:1, 10:2 in printed order. Same for Wis 12:1 (stored after 11:26). Every endpoint follows this rule, search included. |
 | `print` | Renders ch.9 sequentially: 9:33, 9:34, 9:35 ("that I might speak…"), then 10:1a ("I loathe my life."). Then ch.10 begins. ✅ Matches paper. |
 | `web` | Same as print for ch.9's own page. No special carry-over needed because the bridge content is *already in this chapter*, not carried in from elsewhere. |
 
-So backward bridges work today without further data changes. Forward bridges (John 7:53) do not have a settled storage convention yet — see Section B.
+So backward bridges work today without further data changes; print mode (step 5 of the plan in the design doc `docs/superpowers/specs/2026-11-15-printed-label-queries-design.md`) will reproduce the printed placement from the stored placement and `verseequiv`. Forward bridges (John 7:53) do not have a settled storage convention yet — see Section B.
 
 ## Open questions
 

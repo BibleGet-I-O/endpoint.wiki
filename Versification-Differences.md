@@ -25,6 +25,21 @@ Most chapter-boundary differences come from two numbering traditions. NABRE, CEI
 
 A client that maps a reference between editions has to know which side of the boundary each edition puts the verse: Gen 31:55 in VGCL is Gen 32:1 in NABRE. The API does not map references yet; it returns what the edition stores under the reference asked for.
 
+## Verses printed under a label in another chapter
+
+NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 at the end of chapter 9, under those labels. The rows stay where NABRE prints them, with the label in `verseequiv` (`12:1`, `10:1a`). A reference selects them by that label, on every endpoint (quote, keyword, semantic, hybrid, similar), and the results report the verse's own chapter and verse, with `verseequiv` keeping the label:
+
+| Query (NABRE) | Rows, in printed order |
+|---|---|
+| `Wis12:1` | the `12:1` row (reported as 12:1) |
+| `Wis12:1-5`, `Wis12` | `12:1`, then 2-5 / 2-27 |
+| `Wis11`, `Wis11:26` | up to 26, without `12:1` |
+| `Job9:35` | 9:35 only |
+| `Job10:1` | `10:1a` ("I loathe my life."), then the rest of 10:1 |
+| `Job9:35-10:2` | 9:35, `10:1a`, 10:1, 10:2 |
+
+`NABRE_idx` counts these verses in their own chapter (migration `035`). Reproducing the printed page, with `12:1` at the end of Wisdom 11, is the job of a print mode ([[Design Verse Rendering Modes]]). The fixture edition `TEST3` and the live suite (`tests/Live`, run after each staging deploy) test it.
+
 ## Cases
 
 ### Verses on the other side of a chapter boundary

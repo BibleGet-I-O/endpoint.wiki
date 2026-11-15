@@ -50,7 +50,7 @@ Only `embedding_labse`, the default column, tracks `text_hash`. A row is stale w
 
 Migrations that need this step are marked "yes" in the table below. The others change only layout, headings, `verseID` or constraints, and they carry embeddings and hashes over unchanged.
 
-## Overview: 019-034
+## Overview: 019-035
 
 | # | File | Editions | What it does | Re-embed | PR |
 |---|------|----------|--------------|----------|----|
@@ -70,6 +70,7 @@ Migrations that need this step are marked "yes" in the table below. The others c
 | `032` | `032-cei2008-esther-formatted-text.sql` | CEI2008 | Esther layout, now that the formatter splits each page into its Greek and Hebrew halves (4 rows) | no | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
 | `033` | `033-cei2008-esther-variant-signs.sql` | CEI2008 | Restores the variant signs `⌈ ⌉ ⊥` in 31 Esther rows | yes (31 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
 | `034` | `034-variant-signs-out-of-text-plain.sql` | all (CEI2008) | `bibleget_plain_text()` drops `⌈ ⌉ ⊥`; the 207 affected rows' `text_plain` is re-derived | yes (207 CEI2008 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
+| `035` | `035-nabre-idx-by-verse-number.sql` | NABRE | `NABRE_idx` counts and last verses by verse number (fixes `Wis11:26`, `John7:53`); aborts on any non-integer `*_idx` token | no | (printed-label PR) |
 
 Dependencies beyond plain numeric order: `020` needs `015`; `025` needs `023` and `024`; `026` keys its rows on identity because `025` renumbers `verseID`; `027` and `028` need `024`; `029` needs `028`.
 
@@ -188,3 +189,7 @@ Restores CEI 2008's signs for Nova Vulgata variants (`⌈ ⌉ ⊥`, explained in
 The CEI2008 generators now compare wording on the visible text with the signs (`visible()`), so a difference in the signs alone is still detected; 032 and 033 regenerate byte for byte.
 
 **v3 note:** CEI2008 was ported to the v3 MariaDB from `text_plain`. A future port would lose the signs; port `text` with its tags removed instead.
+
+## 035: NABRE index by verse number
+
+A reference selects a verse by the number the edition prints, so the index has to count NABRE's Wis 12:1 (stored after 11:26, `verseequiv = '12:1'`) and Job 10:1a (stored after 9:35) in their own chapters, and John 7:53 in chapter 7. 035 recomputes `verses_count` (distinct verse numbers per chapter, as in 031) and `verses_last` for every NABRE book except Esther, whose index has its own layout. On staging it changed books 17 (Tob 6 count), 22 (Job 9-10 counts), 27 (Wis 11 last `12:1` → 26; counts), 28 (Sir 33/41/47 counts, where lettered rows had been counted) and 50 (John 7 last 52 → 53; counts). It then aborts if any `*_idx` table has a token in `verses_last` or `verses_count` that is not a whole number. Stored rows don't change: the versification snapshots still match.
