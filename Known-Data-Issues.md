@@ -2,7 +2,7 @@
 
 Documented data gaps and structural inconsistencies across Bible editions. This page tracks issues that need attention when importing, validating, or maintaining edition data.
 
-Status legend: ✅ resolved · ⚠️ open · 🔍 needs investigation. Last verified on **2026-05-09** (LUZZI and VGCL entries: **2026-11-14**) against both the legacy MariaDB database (`biblegetio`) and the migrated PostgreSQL database (`bibleget_dev`).
+Status legend: ✅ resolved · ⚠️ open · 🔍 needs investigation. Last verified on **2026-05-09** (LUZZI, VGCL, CEI2008, NABRE and reading-order entries: **2026-11-14**, the state after migrations `015`-`030`; see [[Migrations]]) against both the legacy MariaDB database (`biblegetio`) and the migrated PostgreSQL database (`bibleget_dev`).
 
 Unless noted otherwise, every issue below was reproduced in **both** backends — the PG migration preserved row counts exactly across all 8 editions but inherited the data quality issues. Migration-specific regressions are called out under "PostgreSQL migration regressions" at the bottom.
 
@@ -77,12 +77,12 @@ Cleanup: lift the leading numeral out of `text` and into a structured column on 
 
 The Nova Vulgata source places two short Latin parenthetical notes at the boundaries between the Hebrew/Aramaic narrative and the Theodotion-derived Greek additions. Both notes were ingested into the trailing `text` of the preceding verse in NVBSE (and only NVBSE — no other edition was contaminated). On 2026-05-11 they were stripped from `text` on both backends so quote queries return clean canonical text. They are recorded here in full so the editorial content is not lost:
 
-- **After Dan 3:90** (NVBSE `verseID = 26347`):
+- **After Dan 3:90** (NVBSE `verseID = 26347` before migration `027` renumbered NVBSE):
   > *(Hucusque non habetur in Hebræo et, quæ posuimus, de Theodotionis editione translata sunt).*
 
   Marks the close of the Greek additions of vv.24–90 (Prayer of Azariah, Song of the Three Young Men) — i.e. "Up to this point, [the text] is not found in the Hebrew, and what we have placed [in vv.24–90] is translated from Theodotion's edition." The narrative resumes at v.91 with the Hebrew/Aramaic tradition.
 
-- **After Dan 12:13** (NVBSE `verseID = 26611`):
+- **After Dan 12:13** (NVBSE `verseID = 26611` before `027`):
   > *(Hucusque Daniel in Hebræo volumine legimus. Cetera, quæ sequuntur usque ad finem libri, de Theodotionis editione translata sunt).*
 
   Marks the close of the Hebrew Daniel — i.e. "Up to this point we read Daniel in the Hebrew volume. The rest, which follow up to the end of the book, are translated from Theodotion's edition." The remainder (chs. 13 Susanna and 14 Bel & the Dragon) is the Greek-only deuterocanonical material.
@@ -106,7 +106,7 @@ The 2015 importer mishandled the source file's markup:
 | `016` | Records the provenance in `versions_available.notes`: SBBF 1925 printing, Libreria Sacre Scritture ed. Roma 1990, ISBN 88-237-1051-0, text via LaParola.net | |
 | `017` | Widens `title1`-`title3` to 255 | |
 | `018` | Moves the headings into `title1`-`title3` | 1,651 verses |
-| `020` (PG only) | Stores the formatted text, keeping the source's poetic line breaks and italics as NABRE tags. Sets `title_position` for the 4 mid-verse headings | 3,500 verses |
+| `020` (PG only) | Stores the formatted text, keeping the source's poetic line breaks and italics as NABRE tags. Sets `title_position` for the 4 mid-verse headings | 2,847 verses |
 
 All 31,094 LUZZI rows now match the source. Migrations `015`-`018` were applied to both backends; `019`/`020` only to PostgreSQL. PRs [#172](https://github.com/BibleGet-I-O/endpoint/pull/172) and [#173](https://github.com/BibleGet-I-O/endpoint/pull/173).
 
@@ -132,9 +132,96 @@ Separately, the source puts Sirach's Prologue and verse 1 on one line, `1:1`, 1,
 
 ### ⚠️ Remaining
 
-- **Lam 1:1 `Aleph` (left as is).** The source has two separate headings at two different points of the verse, with the verse text between them: `<Prologus>` at the very start, labelling a prose introduction (`Et factum est … dixit :`), and `<Aleph>` before the first stanza of the acrostic poem, at offset 206 of the stored `text` (`…dixit :⏎<pof>Quomodo sedet sola</pof>`). They are not two levels of one heading, and `title1`-`title3` share a single `title_position`, so only `title1 = 'Prologus'` (position `NULL`) is stored. This is the only verse in any edition with two headings at different points. If more appear, store both with per-title positions (`title1_position` … `title3_position`) or a separate headings table (one row per heading, with level and position). Tracked in [#177](https://github.com/BibleGet-I-O/endpoint/issues/177).
+- **Lam 1:1 `Aleph` (left as is).** The source has two separate headings at two different points of the verse, with the verse text between them: `<Prologus>` at the very start, labelling a prose introduction (`Et factum est … dixit :`), and `<Aleph>` before the first stanza of the acrostic poem, at offset 206 of the stored `text` (`…dixit :⏎<pof>Quomodo sedet sola</pof>`). They are not two levels of one heading, and `title1`-`title3` share a single `title_position`, so only `title1 = 'Prologus'` (position `NULL`) is stored. It was the first verse found with two headings at different points; NABRE and CEI2008 have since added more (see "One heading position per verse" below). If more appear, store both with per-title positions (`title1_position` … `title3_position`) or a separate headings table (one row per heading, with level and position). Tracked in [#177](https://github.com/BibleGet-I-O/endpoint/issues/177).
 - **Paragraph breaks.** The source's 2,085 `\` paragraph breaks are still dropped; the schema has no paragraph construct.
 - **Leading spaces.** Untouched VGCL rows still start with a space (` In principio…`). `text_plain` is trimmed, so search and embeddings are unaffected.
+
+## ✅ CEI2008: Flat Text, No Section Headings (resolved 2026-11-14, PostgreSQL)
+
+CEI2008 was imported as flat text: no poetic line breaks and no headings. Its source, bibbiaedu.it, is the only published digital CEI 2008 (vatican.va and LaParola.net carry the 1974 translation). A byte-for-byte archive of the site is kept in the private repository `BibleGet-I-O/CEI2008-bibbiaedu`.
+
+**Fix.** Migration `023`, generated by `scripts/format_cei2008_from_source.py` (PR [#179](https://github.com/BibleGet-I-O/endpoint/pull/179)), updates 10,906 rows:
+
+- **Poetic layout.** Stored in the NABRE tag set: `<po>`/`<poi>` by indentation, `<pof>`/`<pol>` (and `<poif>`/`<poil>`) at stanza starts and ends, and untagged lines for lead-ins and psalm superscriptions.
+- **Headings.** 552 verses get section headings and psalm acrostic letters in `title1`-`title3`. The site has headings only for Gen, Ex, Lv, Nm and Psalms.
+- **Mid-verse headings.** Gen 2:4, Ps 10:8 and Ps 37:28 have a heading inside the verse and use `title_position`.
+- **Wording unchanged.** Every update requires the new text to normalize to the current `text_plain`, so `023` changes no wording or embeddings. Where the site's wording differs slightly, its layout is put onto our wording. Rows that do not line up (about 290, including Esther and the damaged 1 Chr 1) were left for `025`/`026` or for review.
+
+## ✅ CEI2008: Lost, Merged and Misnumbered Verses; Wording (resolved 2026-11-14, PostgreSQL)
+
+The original import lost some verses, merged others into their neighbours, and appended three groups of rows after Revelation. Migrations `025` (structure) and `026` (wording) are generated by `scripts/repair_cei2008_from_source.py`. Structure was checked against the 1974 CEI text on vatican.va; wording follows bibbiaedu.it.
+
+| Problem | Fixed in `025` |
+|---------|----------------|
+| **1 Chr 1** held 9 rows of fragments from later in the chapter as verses 1-9, scrambled out of their place | The chapter's 54 verses (9 rows rewritten, 45 inserted) |
+| **1 Sam 2:17** had been appended to 1:17 | Split off and inserted in chapter 2 |
+| **Num 25:19** ("Dopo il flagello") stored as a `[25,19 …]` prefix of 26:1 | Its own row |
+| **Rev 22:21** missing | Inserted |
+| CEI 2008's reordered half-verses (Is 10:17-19, Sir 28:24-25, Sir 43:16-17) glued into one row, and Job 31:35-40 numbered 35-41 with "a"/"b" in the text | Lettered rows in CEI 2008's reading order (see [[Lettered Sub-Verses]]) |
+| Words attached to the neighbouring verse (Job 30:3/4, Jas 5:2/3, Rom 9:11/12); Sir 17:9/10 swapped | Verse boundaries fixed |
+| The Letter of Jeremiah's superscription appended to Bar 5:9 | Moved to Bar 6:1's headings |
+| Ps 119:82-176, Rev 15:4 and Esther stored after Revelation | Table rebuilt in reading order (`bibleget_rebuild_in_order()`, see [[Stored Procedures]]) |
+
+After `025`, CEI2008 has 35,720 rows (52 inserted) with `verseID` 1-35,720, and `CEI2008_idx` is recomputed for the affected books. `026` then adopts the published wording in 373 rows: words, editorial marks (`⌈ ⌉`, `⊥`), dashes and spacing. Where a stress accent is the only difference, ours is kept.
+
+### ⚠️ Remaining
+
+- **Esther is not aligned.** `025` only moved Esther back into place, without changing its internal order, and `026` deliberately skipped it. Its HEBREW/GREEK rows have not been compared with the site's text, and the reading order of the Hebrew and Greek rows is still open (see [[Esther Greek and Hebrew Variants]]). `CEI2008_idx` was not recomputed for Esther.
+- **Unmatched rows.** The rows listed in the archive's `reports/unmatched.tsv` by `023` and not covered by `025` still need review.
+- **Psalm superscription embeddings.** Since `023`, about 50 CEI2008 Psalms rows (53 in `023`'s output) start with an untagged superscription line. `bibleget_embedding_text()` (migration `022`) now leaves that line out, but `023` kept `text_plain` and `text_hash` unchanged, so these rows were not marked stale. Their stored embeddings still include the superscription until they are recomputed (set `embedded_text_hash = NULL` on them, as `022` does for the other editions).
+- **Omitted verses** (`]`, `[]`): see below.
+
+## ✅ NABRE: Section Headings Dropped; Num 25:19 / 26:19 (resolved 2026-11-14, PostgreSQL)
+
+The 2015 import converted the publisher's SCML files to XML and dropped every heading (and the footnotes, see [[Design Footnotes]]). The SCML files are kept in the private repository `BibleGet-I-O/NABRE-source`.
+
+- **`028`.** While lining NABRE up with the SCML files, Numbers turned out to be misnumbered. The row "After the plague" (NAB 25:19, printed at the head of chapter 26) was stored as 26:19, and the real 26:19 was missing (chapter 26 went from 18 to 20). The row is relabelled 25:19, 26:19 is inserted, NABRE is rebuilt in reading order and `NABRE_idx` is recomputed for Numbers. NABRE now has 35,704 rows on PostgreSQL.
+- **`029`.** Generated by `scripts/nabre_headings_from_scml.py`. 3,432 verses get `title1`-`title3` back: book divisions, section headings, bold run-in headings, psalm subtitles, and psalm stanza numerals and acrostic letters. 62 headings fall inside a verse and use `title_position`. Only titles change; text and embeddings do not.
+
+PR [#181](https://github.com/BibleGet-I-O/endpoint/pull/181).
+
+## ✅ NABRE: Line Breaks Inside Tag Pairs (resolved 2026-11-14, PostgreSQL)
+
+Ten NABRE rows from the 2015 SCML conversion had a line break inside a tag pair, e.g. `<po>⏎Thorns …` or `… Your power ⏎</po>`. The rows were Gen 3:18, 9:27, 48:16; Ps 71:18, 81:8, 86:2, 144:10; Sg 3:10; Lk 1:74; and 2 Tm 3:9. Migration `030` moves the whitespace out of the tags (`text_plain` and the embeddings are unchanged). It then adds the `{VERSION}_markup_check` constraint to every edition, so malformed markup can no longer be stored. See [[Database Schema#allowed-markup-in-text]] and PR [#182](https://github.com/BibleGet-I-O/endpoint/pull/182).
+
+## ✅ All Editions: Rows Out of Reading Order (resolved 2026-11-14, PostgreSQL)
+
+Several imports had appended blocks of rows after Revelation, so these blocks sorted after the end of the Bible by `verseID`:
+
+- CEI2008: Ps 119:82-176, Rev 15:4, Esther;
+- NABRE, VGCL, DRB: Esther's Greek rows;
+- NVBSE: Ezek 40:43b and Esther's Hebrew rows;
+- DRB: Isaiah and Jeremiah.
+
+Migration `024` adds `bibleget_rebuild_in_order()` (see [[Stored Procedures]]). `025` rebuilds CEI2008 with it, and `027` rebuilds the others, moving each block back into place. LUZZI and BLPD were in order but had gaps in `verseID`, so they are renumbered 1..n. DIVCOM was already contiguous. DRB keeps 1-2 Maccabees after Malachi, its own Douay order. The tables are rebuilt rather than renumbered in place, so the rows are also stored physically in reading order. Embeddings and hashes are carried over.
+
+As a result, `verseID` values quoted on this wiki from before 2026-11-14 (e.g. the NVBSE Daniel 3:90 and 12:13 rows on this page) refer to the old numbering.
+
+## ⚠️ General: Verses Omitted by Modern Editions Stored Inconsistently
+
+About 16 New Testament verses (e.g. Mt 17:21, Mk 9:44, Jn 5:4, Acts 8:37) are left out by modern critical editions, which keep the number. Every edition table keeps a row for them, but what the row holds varies between editions and sometimes within one:
+
+| Edition | Rows | What `text` holds |
+|---------|-----:|-------------------|
+| CEI2008 | 15 | `]` (11), `[]` (Mk 11:26), empty (Mk 7:16); Acts 8:37 has the text in brackets |
+| NABRE | 16 | `]` (13), `[]` (Mk 11:26), empty (Lk 17:36); Mt 12:47 has the text in brackets |
+| LUZZI | 16 | empty |
+| BLPD | 8 | the text in square brackets (Mk 11:26 in parentheses) |
+| VGCL, DRB | 0 | the full text: these editions include the verses |
+
+The `]` and `[]` are leftovers of the source's markup, not text. They show up as "verses" in quotes, and they have embeddings that can surface in semantic, similar and hybrid search. Migrations `023`-`026` left these rows untouched. The options (empty text treated as omitted, an explicit `omitted` marker, or keeping bracketed text where the edition prints it) are discussed in [#180](https://github.com/BibleGet-I-O/endpoint/issues/180).
+
+## ⚠️ General: One Heading Position per Verse
+
+`title1`-`title3` share a single `title_position`, so all of a verse's headings must go in one place. Where a source has headings both before a verse and inside it, the inner ones are moved or dropped:
+
+| Edition | Verses | What is stored |
+|---------|--------|----------------|
+| VGCL | Lam 1:1 | `Prologus` only; the mid-verse `Aleph` is dropped (see the VGCL entry above) |
+| NABRE | 41 psalms | The stanza numeral or acrostic letter after the superscription is stored with the headings before verse 1 |
+| CEI2008 | Ps 111, 112 (several letters per verse) and verses with a letter inside and headings before | Only the headings before the verse; e.g. Ps 25:5's "Vau" is dropped |
+
+Per-title positions (`title1_position` … `title3_position`) or a separate headings table are discussed in [#177](https://github.com/BibleGet-I-O/endpoint/issues/177).
 
 ## ⚠️ General: verseequiv Convention Inconsistency
 
@@ -150,6 +237,8 @@ The convention divide persists, with one new wrinkle: CEI2008 is now **mixed** (
 | VGCL     |  35,976 |          0 |        94 |
 | LUZZI    |  31,094 |          0 |         0 |
 | DIVCOM   |  14,233 |          0 |         0 |
+
+Since then, migration `025` has written `NULL` (not `''`) in the CEI2008 rows it rewrote or inserted (1 Chr 1, 1 Sam 1:17 / 2:17, Num 25:19 / 26:1, Job 31, Rev 22:21, …), so CEI2008's NULL count has grown and its lettered count changed. The table above is not updated.
 
 Standard going forward should be `NULL` for absent sub-verses. Until normalization is complete, queries should use `(verseequiv IS NULL OR verseequiv = '')` for compatibility with both conventions.
 
@@ -197,6 +286,8 @@ The PostgreSQL database (`bibleget_dev`) was populated from the MariaDB tables. 
 | NABRE   |  35,703 |     35,703 |
 | NVBSE   |  35,857 |     35,857 |
 | VGCL    |  36,070 |     36,070 |
+
+These are the counts at the time of the copy. Since then, migrations `025` (CEI2008, now 35,720) and `028` (NABRE, now 35,704) have added rows on PostgreSQL only.
 
 However, two regressions were introduced during migration:
 
