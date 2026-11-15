@@ -54,7 +54,7 @@ The PostgreSQL schema (`bibleget_dev`, served by the v4 codebase) has `text` as 
 
 | Column | Type | Purpose |
 |--------|------|---------|
-| `text_plain` | VARCHAR(2000) NOT NULL | `text` with the layout tags stripped and whitespace collapsed. **Derived, never written directly**: the `update_text_hash` trigger sets it to `bibleget_plain_text(text)` on every INSERT/UPDATE, so it cannot drift from `text`. Keyword search and both embedding models read this column. Added by migration `019` ([#123](https://github.com/BibleGet-I-O/endpoint/issues/123)) |
+| `text_plain` | VARCHAR(2000) NOT NULL | `text` with the layout tags and CEI 2008's variant signs `⌈ ⌉ ⊥` (migration `034`, see [[Bible Editions]]) stripped and whitespace collapsed. **Derived, never written directly**: the `update_text_hash` trigger sets it to `bibleget_plain_text(text)` on every INSERT/UPDATE, so it cannot drift from `text`. Keyword search and both embedding models read this column. Added by migration `019` ([#123](https://github.com/BibleGet-I-O/endpoint/issues/123)) |
 | `title_position` | SMALLINT | Where the headings in `title1`-`title3` go. `NULL` = before the verse (the normal case). A number = 0-based character offset into **`text`** (tags included, code points), for a heading that falls *inside* a verse. Added by migration `019` |
 | `text_hash` | BYTEA | `md5(text_plain)`, set by the same trigger |
 | `embedded_text_hash` | BYTEA | The `text_hash` the stored embeddings were computed from; a row is stale when it differs from `text_hash` |
@@ -64,7 +64,7 @@ The PostgreSQL schema (`bibleget_dev`, served by the v4 codebase) has `text` as 
 
 **`bibleget_embedding_text(book, text)`** (migration `022`) is what `scripts/compute_embeddings.py` embeds. It is `bibleget_plain_text(text)`, except for a Psalms verse (book 23) whose superscription stands on its own untagged line before the first poetic line, e.g. NABRE Ps 23:1 `A psalm of David.⏎<pof>The L<sm>ORD</sm> is my shepherd;</pof>…`. Everything before that line is left out of the embedding.
 
-Embedding the superscription made short queries miss the verse: "the LORD is my shepherd" ranked Ps 23:1 11th (LaBSE), and 1st without it. The superscription stays in `text`/`text_plain` and in keyword search. When `022` was written the rule applied to NABRE, LUZZI and VGCL; editions without poetic markup can't be split reliably. Since migration `023`, CEI2008's Psalms also have untagged superscription lines (53 rows in 023), so the rule now changes their embedding text too. 023 did not change `text_plain`, so these rows were not marked stale; see [[Known Data Issues]].
+Embedding the superscription made short queries miss the verse: "the LORD is my shepherd" ranked Ps 23:1 11th (LaBSE), and 1st without it. The superscription stays in `text`/`text_plain` and in keyword search. When `022` was written the rule applied to NABRE, LUZZI and VGCL; editions without poetic markup can't be split reliably. Since migration `023`, CEI2008's Psalms also have untagged superscription lines (53 rows in 023), so the rule now changes their embedding text too. 023 did not change `text_plain`, so these rows were not marked stale until migration `031` did.
 
 If the rule changes, set `embedded_text_hash = NULL` on the rows whose result changes, as 022 does; `text_hash` only tracks `text_plain`.
 

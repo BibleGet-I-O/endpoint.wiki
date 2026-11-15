@@ -69,7 +69,7 @@ Migrations that need this step are marked "yes" in the table below. The others c
 | `031` | `031-idx-verses-count-and-cei-psalm-embeddings.sql` | VGCL, DRB, CEI2008 | Recomputes `verses_count` in `VGCL_idx`/`DRB_idx`; marks 53 CEI2008 psalm rows stale | yes (53 CEI2008 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
 | `032` | `032-cei2008-esther-formatted-text.sql` | CEI2008 | Esther layout, now that the formatter splits each page into its Greek and Hebrew halves (4 rows) | no | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
 | `033` | `033-cei2008-esther-variant-signs.sql` | CEI2008 | Restores the variant signs `⌈ ⌉ ⊥` in 31 Esther rows | yes (31 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
-| `034` | `034-embedding-text-without-variant-signs.sql` | all (CEI2008) | `bibleget_embedding_text()` also removes `⌈ ⌉ ⊥`; marks the 207 affected rows stale | yes (207 CEI2008 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
+| `034` | `034-variant-signs-out-of-text-plain.sql` | all (CEI2008) | `bibleget_plain_text()` drops `⌈ ⌉ ⊥`; the 207 affected rows' `text_plain` is re-derived | yes (207 CEI2008 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
 
 Dependencies beyond plain numeric order: `020` needs `015`; `025` needs `023` and `024`; `026` keys its rows on identity because `025` renumbers `verseID`; `027` and `028` need `024`; `029` needs `028`.
 
@@ -181,6 +181,10 @@ bibbiaedu.it prints each Esther chapter twice under the same verse labels: the G
 
 Restores CEI 2008's signs for Nova Vulgata variants (`⌈ ⌉ ⊥`, explained in [Bible Editions](Bible-Editions#cei-2008s-variant-signs)) in 31 Esther rows, generated with `--books Est --adopt-signs`: the rows whose wording differs from the site only in those signs, the `[ ]` or `*` the import wrote for them, `« »` for the site's straight quotes, and spacing. Each row gets the site's text, guarded on its current `text_plain`. Est 1:3, which differs by a word, is left for review.
 
-## 034: Embeddings without the variant signs
+## 034: Variant signs out of `text_plain`
 
-`bibleget_embedding_text()` now also removes `⌈`, `⌉` and `⊥`. They stay in `text`/`text_plain`, but they shifted short verses' vectors (cosine 0.96-0.98 under LaBSE, 0.84-0.93 under MiniLM between a verse with and without them). The 207 CEI2008 rows that have them get `embedded_text_hash = NULL` and `embedding = NULL`; re-run `compute_embeddings.py` for both columns afterwards.
+`bibleget_plain_text()` now drops `⌈`, `⌉` and `⊥` (before collapsing whitespace), and the Python mirrors in the generators do the same. `text` keeps the signs. Keyword search, `text_hash` and the embeddings work on `text_plain`, where the signs only got in the way: they shifted short verses' vectors (cosine 0.96-0.98 under LaBSE, 0.84-0.93 under MiniLM between a verse with and without them) and broke exact phrases across a sign. The 207 CEI2008 rows that have them are re-derived (`SET text = text` fires the trigger), so their `text_hash` changes and their LaBSE embeddings become stale; `embedding` (MiniLM) is cleared. Re-run `compute_embeddings.py` for both columns afterwards.
+
+The CEI2008 generators now compare wording on the visible text with the signs (`visible()`), so a difference in the signs alone is still detected; 032 and 033 regenerate byte for byte.
+
+**v3 note:** CEI2008 was ported to the v3 MariaDB from `text_plain`. A future port would lose the signs; port `text` with its tags removed instead.

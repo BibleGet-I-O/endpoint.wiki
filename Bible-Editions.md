@@ -91,10 +91,10 @@ That is:
 | `⌈` … `⌉` | the words between the signs are different in the Nova Vulgata, or missing from it; the note gives its reading | Egli era ⌈un Giudeo che abitava nella città di Susa⌉, un uomo ragguardevole… |
 | `⊥` | the Nova Vulgata adds words at this point; the note gives them | …un governo stabile e tranquillo⊥. (Est 3:13g) |
 
-The signs belong to the printed text, so `text` and `text_plain` keep them as bibbiaedu.it prints them (a sign may sit against a word or be followed by a space, as on the site). The apparatus notes themselves are not stored yet (see [[Design Footnotes]]), so for now the signs mark a variant without saying what it is.
+The signs belong to the printed text, so `text` keeps them as bibbiaedu.it prints them (a sign may sit against a word or be followed by a space, as on the site), and quotes show them. The apparatus notes themselves are not stored yet (see [[Design Footnotes]]), so for now the signs mark a variant without saying what it is.
 
 - The 2015 import had dropped the signs, written `[ ]` or `*` for them, or left a `[ ]` pair where the site prints nothing. `026` restored them outside Esther; `033` restored them in Esther (31 rows, from `scripts/format_cei2008_from_source.py --adopt-signs`).
-- They are **not embedded**: `bibleget_embedding_text()` removes them (migration `034`), because they carry no meaning for the models but shifted short verses' vectors (cosine 0.84-0.93 under MiniLM). Keyword search still sees them in `text_plain`.
+- They are **not in `text_plain`**: `bibleget_plain_text()` drops them (migration `034`), so keyword search, `text_hash` and the embeddings see only the words. Before, they shifted short verses' vectors (cosine 0.84-0.93 under MiniLM) and an exact phrase across a sign ("Susa, un uomo" against "Susa⌉, un uomo") did not match. The `text_plain` field in search results is therefore without them; `text` has them.
 - Clients show them as ordinary characters. A client that wants to hide them can remove `⌈`, `⌉` and `⊥`; nothing else in the text uses those characters.
 
 ### NABRE (English)
