@@ -6,15 +6,17 @@ The BibleGet API currently serves the following Bible editions. Each edition is 
 
 | Acronym | Full Name | Year | Language | Canon | Copyright | Total Verses |
 |-------|-----------|------|----------|-------|-----------|-------------|
-| CEI2008 | Conferenza Episcopale Italiana | 2008 | Italian (`it`) | Catholic | Yes | 35,668 |
-| NABRE | New American Bible - Revised Edition | 2011 | English (`en`) | Catholic | Yes | 35,703 |
+| CEI2008 | Conferenza Episcopale Italiana | 2008 | Italian (`it`) | Catholic | Yes | 35,668 (PG: 35,720)† |
+| NABRE | New American Bible - Revised Edition | 2011 | English (`en`) | Catholic | Yes | 35,703 (PG: 35,704)† |
 | DRB | Douay-Rheims Challoner Revision | 1752 | English (`en`) | Catholic | No | 35,119* |
-| NVBSE | Nova Vulgata - Bibliorum Sacrorum Editio | 1979 | Latin (`la`) | Catholic | No | 35,855 |
+| NVBSE | Nova Vulgata - Bibliorum Sacrorum Editio | 1979 | Latin (`la`) | Catholic | No | 35,857 |
 | VGCL | Vulgata Clementina | 1592 | Latin (`la`) | Catholic | No | 36,070 |
 | BLPD | Libro del Pueblo de Dios | 2015 | Spanish (`es`) | Catholic | Yes | 35,302 |
 | LUZZI | Riveduta - Luzzi | 1924 | Italian (`it`) | Protestant | No | 31,094 |
 
 \* DRB total as of the original import; see notes below.
+
+† Rows restored on PostgreSQL by migrations `025` (CEI2008: 52 rows) and `028` (NABRE: Num 26:19); the v3 MariaDB still has the earlier count. See [[Migrations]].
 
 ## Structural Traits per Edition
 
@@ -69,18 +71,25 @@ Both systems have 150 Psalms, but the numbering differs between Psalm 9 and Psal
 - The reference "good" edition for schema validation
 - Esther uses the **parallel** pattern with full Greek/Hebrew coverage
 - Has 20 Esther chapters in its idx (10 Hebrew + 10 Greek)
-- `verseequiv` is empty string `''` (not NULL) when no sub-verse applies
+- `verseequiv` is empty string `''` (not NULL) when no sub-verse applies, except in the rows rewritten or inserted by migration `025`, which use `NULL`
+- **Source:** bibbiaedu.it, the publisher's site and the only published digital CEI 2008 (vatican.va and LaParola.net have the 1974 translation). A byte-for-byte archive of the site is kept in the private repository `BibleGet-I-O/CEI2008-bibbiaedu`
+- **Formatting (PostgreSQL):** poetic lines use `<pof>` / `<po>` / `<poi>` / `<pol>` …; lead-ins and psalm superscriptions stay untagged lines (migration `023`)
+- **Section headings** in `title1`-`title3` for Gen, Ex, Lv, Nm and Psalms only (552 verses), the only books for which the site has them. Psalm acrostic letters are included. Gen 2:4, Ps 10:8 and Ps 37:28 use `title_position`
+- Verses lost or merged on import (1 Chr 1, 1 Sam 2:17, Num 25:19, Rev 22:21, …) were restored by migration `025` and 373 rows' wording corrected by `026`. CEI 2008's own reordered half-verses (Is 10, Sir 28, Sir 43, Job 31) are lettered rows in reading order (see [[Lettered Sub-Verses]]). Esther has not yet been aligned with the source; see [[Known Data Issues]]
 
 ### NABRE (English)
 - Follows the same parallel Esther pattern as CEI2008
 - Esther Greek additions use lettered section references (A:1 through F:11) in `versedescr`
 - Job has lettered sub-verses (33:20a/20b, 41:14a/14b) -- one of the few non-Esther uses of `verseequiv`
+- **Source:** the publisher's SCML files (one per book), converted to XML for the 2015 import. They are kept in the private repository `BibleGet-I-O/NABRE-source`
+- **Section headings** (book divisions, section headings, psalm subtitles, stanza numerals, acrostic letters) are in `title1`-`title3` for 3,432 verses, 62 of them mid-verse with `title_position` (migration `029`)
+- Num 25:19 ("After the plague", printed at the head of chapter 26) and 26:19 were fixed by migration `028`
 
 ### NVBSE (Latin)
 - Nova Vulgata, the modern critical edition of the Latin Bible
 - Parallel Esther pattern (same as CEI2008)
 - Has lettered sub-verses in 1 Samuel (4:18a/18b) and Ezekiel (40:42a/42b, 40:43a/43b)
-- idx table has not yet been generated -- requires `generate_bible_idx('NVBSE', 'NVBSE_idx', 'LATIN')`
+- idx table regenerated with `generate_bible_idx('NVBSE', 'NVBSE_idx', 'LATIN')` (see [[Known Data Issues]])
 
 ### VGCL (Latin)
 - Vulgata Clementina, the traditional Latin Vulgate

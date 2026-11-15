@@ -49,6 +49,9 @@ A few editions have occasional sub-verses in other books:
 
 | Edition | Book | Location | Sub-verses |
 |---------|------|----------|------------|
+| **CEI2008** | Job (22) | 31:40 | 40a/40b (reading order 38, 39, 40a, 35, 36, 37, 40b) |
+| **CEI2008** | Sirach (28) | 28:24, 28:25, 43:17 | 24a/24b, 25a/25b (order 24a, 25b, 24b, 25a); 17a/17b (order 17a, 16, 17b) |
+| **CEI2008** | Isaiah (29) | 10:18 | 18a/18b (order 17, 18a, 19, 18b) |
 | **NABRE** | Job (22) | 33:20, 41:14 | 20a/20b, 14a/14b |
 | **NVBSE** | 1 Samuel (13) | 4:18 | 18a/18b |
 | **NVBSE** | Ezekiel (33) | 40:42, 40:43 | 42a/42b, 43a/43b |
@@ -59,6 +62,8 @@ A few editions have occasional sub-verses in other books:
 
 These are rare but must be handled correctly by the unique key and by client applications.
 
+The CEI2008 rows reproduce passages that CEI 2008 itself prints out of numerical order. They were restored by migration `025` (see [[Known Data Issues]]); before that, the halves were glued into a single row, or, in Job 31, numbered 35-41.
+
 ## Impact on Index Tables
 
 Lettered sub-verses are **not counted separately** in the `{VERSION}_idx` table. The `verses_count` and `verses_last` columns reflect only base verse numbers. A chapter with verses 1 (including 1a-1r), 2, 3 has `verses_count = 3` and `verses_last = 3`.
@@ -66,7 +71,9 @@ Lettered sub-verses are **not counted separately** in the `{VERSION}_idx` table.
 ## Impact on Verse Ordering
 
 When displaying verses, the correct order is determined by:
-1. `verseID` (auto-increment primary key) -- the definitive insertion order
-2. Or equivalently: `verse` ASC, then `verseequiv` ASC (with NULL sorting before lettered values)
+1. `verseID` (primary key) -- the definitive reading order. On PostgreSQL every edition table is numbered 1..n in reading order since migrations `025`, `027` and `028` (see [[Migrations]])
+2. Usually, but not always, equivalent: `verse` ASC, then `verseequiv` ASC (with NULL sorting before lettered values)
+
+The second rule breaks where an edition prints verses out of numerical order. In CEI2008 Is 10, the reading order is 17, 18a, 19, 18b, and sorting by `verse` would put 18b before 19. The same applies to Sir 28:24-25, Sir 43:16-17 and Job 31:35-40. Sort by `verseID`.
 
 Client applications should never sort by `verseequiv` alphabetically as a primary sort, since `'10a'` would sort before `'2a'` in string comparison but after it numerically.

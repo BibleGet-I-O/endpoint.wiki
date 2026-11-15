@@ -42,6 +42,8 @@ The `text` column already carries source-edition formatting tags. As of 2026-05-
 
 These are **layout/formatting** markers, not footnote anchors. Any footnote-marker scheme we add must coexist with them.
 
+Since 2026-11, LUZZI, VGCL and CEI2008 use the same tag set, and VGCL and NABRE also use `<speaker>`. Migration `030` constrains `text` to these tags, well formed per line (see [[Database Schema#allowed-markup-in-text]]). A footnote marker stored inline would need a new tag added to `bibleget_markup_ok()` and `scripts/markup.py`.
+
 ## Data model proposal
 
 ### Two-table model
@@ -149,7 +151,7 @@ The marker itself in the rendered text is whatever the printed edition uses. NAB
 
 4. **Title fields.** NABRE's chapter/section headings live in `title1`/`title2`/`title3`. NABRE prints footnotes on heading text too. The `field` column on `footnote_anchor` covers this: `field IN ('text', 'title1', 'title2', 'title3')`.
 
-5. **Stable IDs.** Source: `(edition, anchor_verseID, marker)` is unique by definition (NABRE never prints two `a` notes on the same verse). That triple makes a stable surrogate; clients can rely on it across rebuilds even if the numeric `id` changes.
+5. **Stable IDs.** Source: `(edition, anchor_verseID, marker)` is unique by definition (NABRE never prints two `a` notes on the same verse). That triple makes a stable surrogate; clients can rely on it across rebuilds even if the numeric `id` changes. Caveat: `verseID` itself is **not** stable. Migrations `025`, `027` and `028` renumbered every edition except DIVCOM (see [[Stored Procedures#bibleget_rebuild_in_order]]), so an anchor must either be keyed on the `bcv` identity or be renumbered together with the table. The `verseID 15154` in point 3 predates that renumbering.
 
 6. **Footnote ordering.** When a verse has multiple footnotes, the output order should be by `position` (ascending). For multiple footnotes at the same position (rare), tie-break by `marker` (alphabetic).
 
