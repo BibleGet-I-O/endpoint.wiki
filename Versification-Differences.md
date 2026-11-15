@@ -90,7 +90,7 @@ NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 a
 |---|---|---|
 | `dn-3-additions` | Catholic editions number the Greek additions inside Dn 3 (3:24-90, so 3:1-100 with 3:91-100 = Hebrew 3:24-33); LUZZI has only the Hebrew/Aramaic text, where 3:31-33 are 4:1-3. | NABRE, CEI2008, NVBSE, BLPD, VGCL, DRB: Dn 3 = 1-100; Dn 4 = 1-34<br>LUZZI: Dn 3 = 1-30; Dn 4 = 1-37 |
 | `est-greek-hebrew` | Editions with both texts of Esther store a HEBREW and a GREEK run per chapter; the Greek additions are lettered (1a-1r before 1:1). | NABRE, CEI2008: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1l,1m,1n,1o,1p,1q,1r,1-22<br>NVBSE: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1-22 |
-| `cei-est-8-2-9-30` | CEI 2008 prints Est 8:2 in both the Greek and the Hebrew text, and Hebrew 9:30 (the Greek has no 9:30); our rows lack them (8:1 GREEK holds 8:2's text). **Wrong in our data: #185.** | CEI2008: Est 8 hebrew = 1-17; Est 8 greek = 1-12,12a,12b,12c,12d,12e,12f,12g,12h,12i,12k,12l,12m,12n,12o,12p,12q,12r,12s,12t,12u,12v,13-17; Est 9 hebrew = 1-32; Est 9 greek = 1-29,31-32 |
+| `cei-est-8-2-9-30` | CEI 2008 prints Est 8:2 in both the Greek and the Hebrew text, and Hebrew 9:30 (the Greek has no 9:30); restored by migration `038` (until then our rows lacked them and 8:1 GREEK held 8:2's text). | CEI2008: Est 8 hebrew = 1-17; Est 8 greek = 1-12,12a,12b,12c,12d,12e,12f,12g,12h,12i,12k,12l,12m,12n,12o,12p,12q,12r,12s,12t,12u,12v,13-17; Est 9 hebrew = 1-32; Est 9 greek = 1-29,31-32 |
 
 ### Verses printed in parts, in a different order
 
