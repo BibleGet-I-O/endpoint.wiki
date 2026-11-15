@@ -246,9 +246,9 @@ Since then, migration `025` has written `NULL` (not `''`) in the CEI2008 rows it
 
 Standard going forward should be `NULL` for absent sub-verses. Until normalization is complete, queries should use `(verseequiv IS NULL OR verseequiv = '')` for compatibility with both conventions.
 
-## ⚠️ NABRE: Sir 33:20-21 and Sir 41:14-15 Stored Out of Place
+## ✅ NABRE: Sir 33:20-21 and Sir 41:14-15 Stored Out of Place (resolved 2026-11-15)
 
-Found by the verse-structure snapshots ([[Versification Differences]]) and checked against the NABRE source: Sir 33 is printed 20a, 21, 20b but stored 20a, 20b, 21; Sir 41 is printed 14b, 15, 14a but stored 14a, 14b, 15. Tracked in [#185](https://github.com/BibleGet-I-O/endpoint/issues/185), with a test case for each.
+Found by the verse-structure snapshots ([[Versification Differences]]) and checked against the NABRE source: Sir 33 is printed 20a, 21, 20b but was stored 20a, 20b, 21; Sir 41 is printed 14b, 15, 14a but was stored 14a, 14b, 15. Each row had the right text for its label; only the reading order was wrong. Migration `037` hands the rows' own `"verseID"`s out in printed order (found by label, so it works on any copy of NABRE). From [#185](https://github.com/BibleGet-I-O/endpoint/issues/185).
 
 ## ⚠️ BLPD: Isaiah Truncated at Chapter 64
 

@@ -100,9 +100,9 @@ NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 a
 | `cei-jb-31-40` | CEI 2008 prints Job 31:38-40a before 31:35-37, then 40b. | CEI2008: Jb 31 = 1-34,38-39,40a,35-37,40b<br>NABRE: Jb 31 = 1-40 |
 | `cei-sir-28-24-25` | CEI 2008 interleaves the halves of Sir 28:24-25 (24a, 25b, 24b, 25a). | CEI2008: Sir 28 = 1-23,24a,25b,24b,25a,26<br>NABRE: Sir 28 = 1-26 |
 | `cei-sir-43-17` | CEI 2008 prints Sir 43:16 between the halves of 43:17 (17a, 16, 17b). | CEI2008: Sir 43 = 1-15,17a,16,17b,18-33<br>NABRE: Sir 43 = 1-33 |
-| `nabre-sir-41` | NABRE prints Sir 41:14b, 15, 14a, then 16a, 16b, and 41:21 between 20a/21c and 20b. **Wrong in our data: #185.** | NABRE: Sir 41 = 1-13,14b,15,14a,16a,16b,17-19,21,20a,21c,20b,22<br>CEI2008: Sir 41 = 1-22 |
+| `nabre-sir-41` | NABRE prints Sir 41:14b, 15, 14a, then 16a, 16b, and 41:21 between 20a/21c and 20b. (Stored 14a, 14b, 15 until migration `037`.) | NABRE: Sir 41 = 1-13,14b,15,14a,16a,16b,17-19,21,20a,21c,20b,22<br>CEI2008: Sir 41 = 1-22 |
 | `nabre-sir-47` | NABRE prints Sir 47:9b and 47:10b after 47:10. | NABRE: Sir 47 = 1-10,9b,10b,11-25<br>CEI2008: Sir 47 = 1-25 |
-| `nabre-sir-33-20` | NABRE prints Sir 33:20a, 21, 20b; the rows are stored as 20a, 20b, 21. **Wrong in our data: #185.** | NABRE: Sir 33 = 1-19,20a,21,20b,22-33 |
+| `nabre-sir-33-20` | NABRE prints Sir 33:20a, 21, 20b (verse 21 between the two halves of 20). (Stored 20a, 20b, 21 until migration `037`.) | NABRE: Sir 33 = 1-19,20a,21,20b,22-33 |
 
 ### Verses printed out of numeric order
 

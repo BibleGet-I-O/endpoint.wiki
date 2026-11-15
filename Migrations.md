@@ -50,7 +50,7 @@ Only `embedding_labse`, the default column, tracks `text_hash`. A row is stale w
 
 Migrations that need this step are marked "yes" in the table below. The others change only layout, headings, `verseID` or constraints, and they carry embeddings and hashes over unchanged.
 
-## Overview: 019-036
+## Overview: 019-037
 
 | # | File | Editions | What it does | Re-embed | PR |
 |---|------|----------|--------------|----------|----|
@@ -72,6 +72,7 @@ Migrations that need this step are marked "yes" in the table below. The others c
 | `034` | `034-variant-signs-out-of-text-plain.sql` | all (CEI2008) | `bibleget_plain_text()` drops `⌈ ⌉ ⊥`; the 207 affected rows' `text_plain` is re-derived | yes (207 CEI2008 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
 | `035` | `035-nabre-idx-by-verse-number.sql` | NABRE | `NABRE_idx` counts and last verses by verse number (fixes `Wis11:26`, `John7:53`); aborts on any non-integer `*_idx` token | no | (printed-label PR) |
 | `036` | `036-requests-log-query-text.sql` | (request log) | `requests_log*."QUERY"` and `create_yearly_log_table()` become `TEXT`: the compiled SQL is now longer than 255 characters | no | [#188](https://github.com/BibleGet-I-O/endpoint/pull/188) |
+| `037` | `037-nabre-sirach-printed-order.sql` | NABRE | Sir 33:20a, 21, 20b and 41:14b, 15, 14a in printed order (`"verseID"` permuted within each passage) | no | (#185 PR) |
 
 Dependencies beyond plain numeric order: `020` needs `015`; `025` needs `023` and `024`; `026` keys its rows on identity because `025` renumbers `verseID`; `027` and `028` need `024`; `029` needs `028`.
 
@@ -198,3 +199,7 @@ A reference selects a verse by the number the edition prints, so the index has t
 ## 036: Request log `QUERY` as `TEXT`
 
 The request log stores each quote's compiled SQL in `"QUERY"`, and the rate limiter counts identical values. Since references select verses by their printed label (`src/Util/PrintedLabel.php`), the SQL of a single verse is longer than 255 characters, the width of the yearly tables' column (the legacy `requests_log` had 150), so the INSERT would fail every request that isn't whitelisted. 036 widens the column on every `requests_log*` table and recreates `create_yearly_log_table()` so new years get `TEXT`. Apply it before deploying #188. The test schema creates the log table in the old shape and CI applies 036 after it, so the integration test reproduces the failure without the migration.
+
+## 037: NABRE Sirach in printed order
+
+NABRE prints Sir 33:20a, 21, 20b and 41:14b, 15, 14a; the rows were stored in numeric order. The text of each row was already right for its label (checked against the SCML), so 037 only reorders: within each passage it takes the rows' own `"verseID"`s, sorted, and hands them out in printed order, through negative values so the primary key never holds a duplicate. Rows are found by label, so the same SQL works on the v3 MariaDB copy (adapted syntax) and re-running it changes nothing. Text, hashes and embeddings are untouched; the heading on 41:14b stays with its row, which now comes first.
