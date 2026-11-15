@@ -50,7 +50,7 @@ Only `embedding_labse`, the default column, tracks `text_hash`. A row is stale w
 
 Migrations that need this step are marked "yes" in the table below. The others change only layout, headings, `verseID` or constraints, and they carry embeddings and hashes over unchanged.
 
-## Overview: 019-030
+## Overview: 019-034
 
 | # | File | Editions | What it does | Re-embed | PR |
 |---|------|----------|--------------|----------|----|
@@ -66,6 +66,10 @@ Migrations that need this step are marked "yes" in the table below. The others c
 | `028` | `028-nabre-numbers-25-19-26-19.sql` | NABRE | Num 25:19 relabelled, missing 26:19 restored | yes (one new row) | [#181](https://github.com/BibleGet-I-O/endpoint/pull/181) |
 | `029` | `029-nabre-section-headings.sql` | NABRE | 3,432 verses get their section headings back (62 mid-verse) | no | [#181](https://github.com/BibleGet-I-O/endpoint/pull/181) |
 | `030` | `030-markup-validator.sql` | all | `bibleget_markup_ok()` and a `<T>_markup_check` constraint on every edition | no | [#182](https://github.com/BibleGet-I-O/endpoint/pull/182) |
+| `031` | `031-idx-verses-count-and-cei-psalm-embeddings.sql` | VGCL, DRB, CEI2008 | Recomputes `verses_count` in `VGCL_idx`/`DRB_idx`; marks 53 CEI2008 psalm rows stale | yes (53 CEI2008 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
+| `032` | `032-cei2008-esther-formatted-text.sql` | CEI2008 | Esther layout, now that the formatter splits each page into its Greek and Hebrew halves (4 rows) | no | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
+| `033` | `033-cei2008-esther-variant-signs.sql` | CEI2008 | Restores the variant signs `⌈ ⌉ ⊥` in 31 Esther rows | yes (31 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
+| `034` | `034-embedding-text-without-variant-signs.sql` | all (CEI2008) | `bibleget_embedding_text()` also removes `⌈ ⌉ ⊥`; marks the 207 affected rows stale | yes (207 CEI2008 rows) | [#183](https://github.com/BibleGet-I-O/endpoint/pull/183) |
 
 Dependencies beyond plain numeric order: `020` needs `015`; `025` needs `023` and `024`; `026` keys its rows on identity because `025` renumbers `verseID`; `027` and `028` need `024`; `029` needs `028`.
 
@@ -162,3 +166,21 @@ Adds `bibleget_markup_ok(text)` and a `<T>_markup_check` constraint, `CHECK (bib
 Before adding the constraint, the migration fixes 10 NABRE rows that had a stray line break inside a tag pair, left over from the 2015 SCML conversion: Gen 3:18, 9:27, 48:16; Ps 71:18, 81:8, 86:2, 144:10; Sg 3:10; Lk 1:74; 2 Tm 3:9. Only whitespace moves, so their embeddings are unchanged.
 
 `scripts/markup.py` is the Python mirror of the check, used by the data generators to refuse malformed output. The rules are on [[Database Schema#allowed-markup-in-text]].
+
+## 031: VGCL/DRB `verses_count`; stale CEI2008 psalm embeddings
+
+`VGCL_idx` and `DRB_idx` had `verses_count` NULL for every book on staging, because `migrate-mariadb-to-pgsql.sh` copied these two idx tables without the column (the script is fixed). 031 recomputes it from the verse rows (distinct verse numbers per chapter, as `025`/`028` do); the result is identical to MariaDB for all 146 books.
+
+It also marks 53 CEI2008 psalm rows for re-embedding: `023` put their superscriptions on their own line, which `022`'s rule leaves out of the embedding, but `text_hash` didn't change, so they had never been re-embedded.
+
+## 032: CEI2008 Esther layout
+
+bibbiaedu.it prints each Esther chapter twice under the same verse labels: the Greek text (with the lettered additions) first, then the Hebrew. `scripts/format_cei2008_from_source.py` kept only the last block, so `023` skipped Esther. It now splits each page where the numbering starts over and matches each half only to rows of that `verseorigin`; `--books Est` generated 032. Esther is prose, so only 4 rows change. 11 rows still don't line up, all damaged by the 2015 import ([#185](https://github.com/BibleGet-I-O/endpoint/issues/185)).
+
+## 033: CEI2008 Esther variant signs
+
+Restores CEI 2008's signs for Nova Vulgata variants (`⌈ ⌉ ⊥`, explained in [Bible Editions](Bible-Editions#cei-2008s-variant-signs)) in 31 Esther rows, generated with `--books Est --adopt-signs`: the rows whose wording differs from the site only in those signs, the `[ ]` or `*` the import wrote for them, `« »` for the site's straight quotes, and spacing. Each row gets the site's text, guarded on its current `text_plain`. Est 1:3, which differs by a word, is left for review.
+
+## 034: Embeddings without the variant signs
+
+`bibleget_embedding_text()` now also removes `⌈`, `⌉` and `⊥`. They stay in `text`/`text_plain`, but they shifted short verses' vectors (cosine 0.96-0.98 under LaBSE, 0.84-0.93 under MiniLM between a verse with and without them). The 207 CEI2008 rows that have them get `embedded_text_hash = NULL` and `embedding = NULL`; re-run `compute_embeddings.py` for both columns afterwards.

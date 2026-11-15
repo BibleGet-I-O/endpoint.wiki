@@ -75,7 +75,27 @@ Both systems have 150 Psalms, but the numbering differs between Psalm 9 and Psal
 - **Source:** bibbiaedu.it, the publisher's site and the only published digital CEI 2008 (vatican.va and LaParola.net have the 1974 translation). A byte-for-byte archive of the site is kept in the private repository `BibleGet-I-O/CEI2008-bibbiaedu`
 - **Formatting (PostgreSQL):** poetic lines use `<pof>` / `<po>` / `<poi>` / `<pol>` …; lead-ins and psalm superscriptions stay untagged lines (migration `023`)
 - **Section headings** in `title1`-`title3` for Gen, Ex, Lv, Nm and Psalms only (552 verses), the only books for which the site has them. Psalm acrostic letters are included. Gen 2:4, Ps 10:8 and Ps 37:28 use `title_position`
-- Verses lost or merged on import (1 Chr 1, 1 Sam 2:17, Num 25:19, Rev 22:21, …) were restored by migration `025` and 373 rows' wording corrected by `026`. CEI 2008's own reordered half-verses (Is 10, Sir 28, Sir 43, Job 31) are lettered rows in reading order (see [[Lettered Sub-Verses]]). Esther has not yet been aligned with the source; see [[Known Data Issues]]
+- Verses lost or merged on import (1 Chr 1, 1 Sam 2:17, Num 25:19, Rev 22:21, …) were restored by migration `025` and 373 rows' wording corrected by `026`. CEI 2008's own reordered half-verses (Is 10, Sir 28, Sir 43, Job 31) are lettered rows in reading order (see [[Lettered Sub-Verses]]). Esther was formatted by `032` and its variant signs restored by `033`; the rows still damaged are listed in [[Known Data Issues]]
+- **Variant signs `⌈ ⌉ ⊥`** (Esther, Tobit, Judith, Sirach): see [Variant signs](#cei-2008s-variant-signs) below
+
+#### CEI 2008's variant signs
+
+In the books whose Greek text has a long history of variants (Esther's Greek text, Tobit, Judith, Sirach), CEI 2008 translates a critical Greek text and records, in a separate apparatus of notes, where the **Nova Vulgata** (the Church's official Latin text) differs from it. Two signs in the text tie each note to its place. The edition's own explanation, printed at the start of the apparatus (Est 1:1a, Sir 1:1):
+
+> Le parole comprese tra i due segni ⌈.....⌉ sono variate o omesse come indicato in nota; il segno ⊥ indica invece il luogo dell'inserimento delle parole trascritte in nota.
+
+That is:
+
+| Sign | Meaning | Example (Est 1:1b) |
+|---|---|---|
+| `⌈` … `⌉` | the words between the signs are different in the Nova Vulgata, or missing from it; the note gives its reading | Egli era ⌈un Giudeo che abitava nella città di Susa⌉, un uomo ragguardevole… |
+| `⊥` | the Nova Vulgata adds words at this point; the note gives them | …un governo stabile e tranquillo⊥. (Est 3:13g) |
+
+The signs belong to the printed text, so `text` and `text_plain` keep them as bibbiaedu.it prints them (a sign may sit against a word or be followed by a space, as on the site). The apparatus notes themselves are not stored yet (see [[Design Footnotes]]), so for now the signs mark a variant without saying what it is.
+
+- The 2015 import had dropped the signs, written `[ ]` or `*` for them, or left a `[ ]` pair where the site prints nothing. `026` restored them outside Esther; `033` restored them in Esther (31 rows, from `scripts/format_cei2008_from_source.py --adopt-signs`).
+- They are **not embedded**: `bibleget_embedding_text()` removes them (migration `034`), because they carry no meaning for the models but shifted short verses' vectors (cosine 0.84-0.93 under MiniLM). Keyword search still sees them in `text_plain`.
+- Clients show them as ordinary characters. A client that wants to hide them can remove `⌈`, `⌉` and `⊥`; nothing else in the text uses those characters.
 
 ### NABRE (English)
 - Follows the same parallel Esther pattern as CEI2008

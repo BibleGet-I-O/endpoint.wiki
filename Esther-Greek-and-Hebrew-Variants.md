@@ -24,6 +24,8 @@ The Greek chapters include:
 
 The **index table** reports 20 chapters: 10 HEBREW followed by 10 GREEK.
 
+CEI 2008's Greek text carries the signs `⌈ ⌉` and `⊥`, which mark where the Nova Vulgata differs from the Greek text translated; see [CEI 2008's variant signs](Bible-Editions#cei-2008s-variant-signs).
+
 **Cross-references (`versedescr`):**
 | Edition | Format | Example |
 |---------|--------|---------|
