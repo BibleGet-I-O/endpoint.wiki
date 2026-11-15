@@ -2,6 +2,16 @@
 
 Reusable database routines for maintaining the BibleGet schema.
 
+| Routine | Backend | Defined in | Purpose |
+|---------|---------|------------|---------|
+| [`generate_bible_idx`](#generate_bible_idx) | procedure (`CALL`) | see below | Build a `{VERSION}_idx` table |
+| [`bibleget_rebuild_in_order`](#bibleget_rebuild_in_order) | PostgreSQL (PL/pgSQL) | migration `024` | Rebuild an edition table in reading order |
+| `bibleget_plain_text(text)` | PostgreSQL (SQL) | migration `019` | Derive `text_plain` (see [[Database Schema#postgresql-only-columns]]) |
+| `bibleget_title_position_ok(text, pos)` | PostgreSQL (SQL) | migration `019` | The `{VERSION}_title_position_check` guard |
+| `update_text_hash()` | PostgreSQL (trigger) | migrations `005`, `019` | Sets `text_plain` and `text_hash` on every write |
+| `bibleget_embedding_text(book, text)` | PostgreSQL (SQL) | migration `022` | The text that `compute_embeddings.py` embeds |
+| `bibleget_markup_ok(text)` | PostgreSQL (PL/pgSQL) | migration `030` | The `{VERSION}_markup_check` guard (see [[Database Schema#allowed-markup-in-text]]) |
+
 ## generate_bible_idx
 
 Generates a `{VERSION}_idx` table from a `{VERSION}` Bible text table.
@@ -57,3 +67,43 @@ CALL generate_bible_idx('VGCL', 'VGCL_idx', 'LATIN');
 ### Source
 
 The procedure is defined in `scripts/drb_fix_and_idx.sql` in the endpoint repository.
+
+## bibleget_rebuild_in_order
+
+Rebuilds a PostgreSQL edition table with `"verseID"` renumbered 1..n in a given order, and with the rows physically written in that order, so ordered lookups scan contiguous pages. Added by migration `024`; used by `025` (CEI2008), `027` (NABRE, VGCL, NVBSE, DRB, LUZZI, BLPD) and `028` (NABRE). See [[Migrations]].
+
+### Signature
+
+```sql
+SELECT bibleget_rebuild_in_order(
+    'TABLE',          -- e.g. 'CEI2008'
+    'ORD_TABLE'       -- a table (vid INT PRIMARY KEY, ord NUMERIC NOT NULL)
+);                    -- returns the number of rows copied
+```
+
+`ORD_TABLE` maps every current `verseID` (`vid`) to a sort key (`ord`). Rows are numbered in `ord` order, ties broken by the old `verseID`. A fractional key places a row between two others: `028` gives the new Num 26:19 the key `<verseID of 26:18> + 0.5`.
+
+### Behavior
+
+1. Takes a `SHARE` lock on the table: reads continue, and writes wait until the transaction ends. A write waiting on the lock must be rerun afterwards.
+2. Refuses to run unless `ORD_TABLE` covers every row exactly once.
+3. Creates `"<T>_reordered"` with `LIKE … INCLUDING DEFAULTS INCLUDING CONSTRAINTS INCLUDING STORAGE INCLUDING COMMENTS`, so `NOT NULL` and `CHECK` constraints come along (`verseorigin`, `title_position`, and since `030` the markup check).
+4. Copies the rows in order, assigning `"verseID"` 1..n, and checks the row count.
+5. Builds the primary key and every index of the old table, including the HNSW vector indexes, after the load. Then it recreates the triggers, so the copied `text_plain` and `text_hash` are kept as they are.
+6. Hands the `verseID` sequence over to the new column (`OWNED BY`) and restarts it at n + 1.
+7. Drops the old table, renames the new table, its primary key and its indexes back, and runs `ANALYZE`.
+
+All column values, including the embeddings and `embedded_text_hash`, are copied unchanged, so embeddings stay fresh. The function works on any table with an integer `"verseID"` primary key. It does not open its own transaction; callers run it inside theirs (`CREATE`/`DROP TABLE` are transactional in PostgreSQL, and the sequence change uses `ALTER SEQUENCE … RESTART`, which is too, unlike `setval`).
+
+### Example
+
+```sql
+BEGIN;
+CREATE TEMP TABLE ord (vid INT PRIMARY KEY, ord NUMERIC NOT NULL) ON COMMIT DROP;
+INSERT INTO ord SELECT "verseID", "verseID" FROM "NABRE";   -- keep the current order ...
+UPDATE ord SET ord = 13456 + 0.5 WHERE vid = 35434;          -- ... except for moved rows
+SELECT bibleget_rebuild_in_order('NABRE', 'ord');
+COMMIT;
+```
+
+Because the function renumbers `verseID`, any `verseID` recorded outside the table (in a report, a footnote anchor, or a wiki page) is out of date after a rebuild. Key external references on the `bcv` identity instead (see [[Unique Verse Identification]]).
