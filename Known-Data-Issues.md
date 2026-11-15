@@ -50,12 +50,12 @@ The NABRE table previously used `VARCHAR(5)` for `verse` because of 8 anomalous 
 Resolved on 2026-05-09 in [PR #118](https://github.com/BibleGet-I-O/endpoint/pull/118):
 
 - 7 sub-verse rows split into `verse=N, verseequiv='Na'` (matching the convention used by DRB/VGCL Esther sub-verses).
-- 1 bridge row (Wisdom 11 `'12:1'`) relocated to canonical `chapter=12, verse=1`.
+- 1 bridge row (Wisdom 11 `'12:1'`) kept where NABRE prints it, at the end of chapter 11: `chapter=11, verse=26, verseequiv='12:1'`, like Job 9:35 / `'10:1a'` (see [[NABRE Verse Anomaly Audit]] and [[Versification Differences]]).
 - Column ALTERed to `INT NOT NULL` in both MariaDB and PostgreSQL.
 
 Pre-flight audit verified that all 8 anomalous rows had identical text in `NABRE_old`, and that the 2 `NABRE_old`-only anomalies (Job 9 `'10:1'`, John 8 `'7:53'`) had already been correctly relocated to canonical numeric positions in `NABRE`. See [[NABRE Verse Anomaly Audit]] for the full audit.
 
-Live API smoke-tested post-migration: `Sir41:16` now returns both sub-verses with `verseequiv ∈ {'16a','16b'}`, and `Wis12:1` is reachable for the first time. `NABRE_old` is left as VARCHAR (legacy backup, not used by the live API).
+Live API smoke-tested post-migration: `Sir41:16` now returns both sub-verses with `verseequiv ∈ {'16a','16b'}`, and NABRE's Wis 12:1 is returned with `Wis11:26` (a request for `Wis12:1` finds no row, since NABRE's chapter 12 starts at verse 2). `NABRE_old` is left as VARCHAR (legacy backup, not used by the live API).
 
 ## ⚠️ NVBSE: Inline Cross-Reference Numbers in Daniel 3:91–100
 
@@ -242,9 +242,9 @@ Since then, migration `025` has written `NULL` (not `''`) in the CEI2008 rows it
 
 Standard going forward should be `NULL` for absent sub-verses. Until normalization is complete, queries should use `(verseequiv IS NULL OR verseequiv = '')` for compatibility with both conventions.
 
-## ⚠️ NABRE: Wis 12:1, Sir 33:20-21 and Sir 41:14-15 Stored Out of Place
+## ⚠️ NABRE: Sir 33:20-21 and Sir 41:14-15 Stored Out of Place
 
-Found by the verse-structure snapshots ([[Versification Differences]]) and checked against the NABRE source: Wis 12:1 is stored as a second 11:26 (so Wis 12 starts at verse 2); Sir 33 is printed 20a, 21, 20b but stored 20a, 20b, 21; Sir 41 is printed 14b, 15, 14a but stored 14a, 14b, 15. Tracked in [#185](https://github.com/BibleGet-I-O/endpoint/issues/185), with a test case for each.
+Found by the verse-structure snapshots ([[Versification Differences]]) and checked against the NABRE source: Sir 33 is printed 20a, 21, 20b but stored 20a, 20b, 21; Sir 41 is printed 14b, 15, 14a but stored 14a, 14b, 15. Tracked in [#185](https://github.com/BibleGet-I-O/endpoint/issues/185), with a test case for each.
 
 ## ⚠️ BLPD: Isaiah Truncated at Chapter 64
 

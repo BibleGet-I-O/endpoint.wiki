@@ -14,7 +14,7 @@ Psalms ([[Psalms Numbering]]), Esther ([[Esther Greek and Hebrew Variants]]), Da
   19 1 GREEK: 1a,1b,…,1r,1-22
   ```
 
-  The line is `book chapter [verseorigin]: labels`; a label is the lettered `verseequiv` (`18a`) when there is one, otherwise the verse number. They are written by `scripts/versification_snapshot.py` from the database. **After applying a migration that touches verse rows, run `python3 scripts/versification_snapshot.py --check`** (with the `DB_*` variables): it prints a diff and exits 1 if any edition's structure changed. If the change is intended, run it without `--check` and commit the new snapshots; the diff shows exactly which verses moved.
+  The line is `book chapter [verseorigin]: labels`; a label is the lettered `verseequiv` (`18a`), or the `chapter:verse` label of a verse printed at the end of the previous chapter (NABRE's `12:1` after Wis 11:26), when there is one, otherwise the verse number. They are written by `scripts/versification_snapshot.py` from the database. **After applying a migration that touches verse rows, run `python3 scripts/versification_snapshot.py --check`** (with the `DB_*` variables): it prints a diff and exits 1 if any edition's structure changed. If the change is intended, run it without `--check` and commit the new snapshots; the diff shows exactly which verses moved.
 - **Cases.** `tests/fixtures/versification/cases.json` holds the cases below: for each, the expected labels of the chapters involved in every edition that has them. `tests/Unit/Data/VersificationCasesTest.php` checks them against the snapshots, so it runs in CI without a database. A case whose data is known to be wrong has a `known_issue` and is reported as incomplete; once the data is fixed the test fails until the marker is removed.
 
 Keys use the [[Book Numbering]] (book 1-73). To add a case, add an entry to `cases.json` with the labels as they appear in the printed edition, check it against the source, and add a row here.
@@ -59,7 +59,8 @@ A client that maps a reference between editions has to know which side of the bo
 | `zec-1-2` | Zec 2:1-4 (Hebrew) are 1:18-21 (Vulgate/English). | NABRE, CEI2008, NVBSE, BLPD: Zec 1 = 1-17; Zec 2 = 1-17<br>VGCL, DRB, LUZZI: Zec 1 = 1-21; Zec 2 = 1-13 |
 | `3jn-14-15` | 3 Jn 14 (Vulgate) is split into 14 and 15 in most modern editions. | NABRE, CEI2008, NVBSE, BLPD, LUZZI: 3Jn 1 = 1-15<br>VGCL, DRB: 3Jn 1 = 1-14 |
 | `acts-19-40-41` | The end of Acts 19:40 is numbered 19:41 in LUZZI (as in the KJV). | NABRE, CEI2008, NVBSE, BLPD, VGCL, DRB: Acts 19 = 1-40<br>LUZZI: Acts 19 = 1-41 |
-| `nabre-wis-12-1` | Wis 12:1 belongs to chapter 12 (NABRE prints 12:1); NABRE's row is stored as a second 11:26. **Wrong in our data: #185.** | NABRE, CEI2008: Wis 11 = 1-26; Wis 12 = 1-27 |
+| `nabre-wis-12-1` | NABRE prints Wis 12:1 at the end of chapter 11, after 11:26, and starts chapter 12 at verse 2. The row is stored as printed (chapter 11, verse 26, `verseequiv = '12:1'`); this is deliberate, see [[NABRE Verse Anomaly Audit]]. | NABRE: Wis 11 = 1-26,12:1; Wis 12 = 2-27<br>CEI2008: Wis 11 = 1-26; Wis 12 = 1-27 |
+| `nabre-job-10-1a` | NABRE prints the first words of Job 10:1 ("I loathe my life.") at the end of chapter 9, labelled 10:1; chapter 10 opens with the rest of verse 1, unnumbered. Stored as chapter 9, verse 35, `verseequiv = '10:1a'`, then 10:1. Deliberate. | NABRE: Job 9 = 1-35,10:1a; Job 10 = 1-22<br>CEI2008: Job 9 = 1-35; Job 10 = 1-22 |
 
 ### A different number of chapters
 
