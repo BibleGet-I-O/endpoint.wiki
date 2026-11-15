@@ -2,7 +2,16 @@
 
 The numbered SQL files in `migrations/` of the endpoint repository change the PostgreSQL database (`bibleget_dev`) served by the v4 codebase. This page explains how they are applied and summarizes migrations `019`-`030`. Earlier migrations are described on the pages that document their effects (mainly [[Known Data Issues]] and [[Database Schema]]).
 
-The legacy v3 MariaDB database is frozen and is not covered by these migrations. The exceptions are `015`-`018` (LUZZI text, provenance, wider title columns and headings), which were applied to both backends.
+The migrations are PostgreSQL SQL and do not run on the legacy v3 MariaDB database. Their data repairs were ported to it separately, by building a copy of each edition table from the repaired PostgreSQL table and swapping it in with one `RENAME TABLE` (the previous table is kept as `<T>_pre_YYYYMMDD`):
+
+| Edition | Ported to v3 | What v3 got |
+|---|---|---|
+| LUZZI | `015`-`018` | text, provenance, wider title columns, headings (applied to both backends). The formatted text of `020` was deliberately not ported. |
+| CEI2008 | `025`, `026` (2026-11-15) | restored verses, wording corrections and headings, as plain text (`text_plain`); `CEI2008_idx` |
+| NABRE | `028`, `029` (2026-11-15) | Num 25:19/26:19, section headings, reading order; `NABRE_idx` |
+| VGCL | `021` (2026-11-15) | source markup (`<pof>`, `<po>`, `<pol>`, `<speaker>`) replacing the `[ ]` brackets and pseudo-tags; acrostic letters and other headings; `text` widened to `VARCHAR(2000)` |
+
+MariaDB has no `title_position` column, so a mid-verse heading is shown before its verse there. v3 returns the text unchanged; the clients render only the line and inline tags of [[Database Schema]], so a ported text must not introduce other tags. NVBSE and DRB (reading order, `027`) were not ported.
 
 ## Applying migrations
 

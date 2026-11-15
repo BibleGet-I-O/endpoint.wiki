@@ -16,7 +16,7 @@ The BibleGet API currently serves the following Bible editions. Each edition is 
 
 \* DRB total as of the original import; see notes below.
 
-† Rows restored on PostgreSQL by migrations `025` (CEI2008: 52 rows) and `028` (NABRE: Num 26:19); the v3 MariaDB still has the earlier count. See [[Migrations]].
+† Rows restored on PostgreSQL by migrations `025` (CEI2008: 52 rows) and `028` (NABRE: Num 26:19); both were ported to the v3 MariaDB on 2026-11-15. See [[Migrations]].
 
 ## Structural Traits per Edition
 
