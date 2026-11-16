@@ -193,19 +193,22 @@ Migration `024` adds `bibleget_rebuild_in_order()` (see [[Stored Procedures]]). 
 
 As a result, `verseID` values quoted on this wiki from before 2026-11-14 (e.g. the NVBSE Daniel 3:90 and 12:13 rows on this page) refer to the old numbering.
 
-## ⚠️ General: Verses Omitted by Modern Editions Stored Inconsistently
+## ✅ General: Verses Omitted by Modern Editions (resolved 2026-11-16, migrations `044`/`045`, [#180](https://github.com/BibleGet-I-O/endpoint/issues/180))
 
-About 16 New Testament verses (e.g. Mt 17:21, Mk 9:44, Jn 5:4, Acts 8:37) are left out by modern critical editions, which keep the number. Every edition table keeps a row for them, but what the row holds varies between editions and sometimes within one:
+About 16 New Testament verses (Mt 17:21, Mk 9:44, Jn 5:4, Acts 8:37, …) are left out by modern critical editions, which keep the number. Each edition used to store them differently: `]`, `[]`, blank or empty text (leftovers of the source's markup, which showed up as "verses" in quotes and had embeddings), bracketed text, or no row at all.
 
-| Edition | Rows | What `text` holds |
-|---------|-----:|-------------------|
-| CEI2008 | 15 | `]` (11), `[]` (Mk 11:26), empty (Mk 7:16); Acts 8:37 has the text in brackets |
-| NABRE | 16 | `]` (13), `[]` (Mk 11:26), empty (Lk 17:36); Mt 12:47 has the text in brackets |
-| LUZZI | 16 | empty |
-| BLPD | 8 | the text in square brackets (Mk 11:26 in parentheses) |
-| VGCL, DRB | 0 | the full text: these editions include the verses |
+The rule since migration `045`: **wherever the edition prints the verse number**, a row with `omitted = true` and empty `text`. Text the edition prints in its body, in brackets or not, stays text.
 
-The `]` and `[]` are leftovers of the source's markup, not text. They show up as "verses" in quotes, and they have embeddings that can surface in semantic, similar and hybrid search. Migrations `023`-`026` left these rows untouched. The options (empty text treated as omitted, an explicit `omitted` marker, or keeping bracketed text where the edition prints it) are discussed in [#180](https://github.com/BibleGet-I-O/endpoint/issues/180).
+| Edition | Omitted rows | Notes |
+|---------|-----:|-------|
+| CEI2008 | 16 | Acts 8:37 included: our table had bracketed text, but CEI 2008 (bibbiaedu.it) prints only the number |
+| NABRE | 17 | the 16 NT verses and 1 Mac 9:34; Mt 12:47 keeps its bracketed text. Rom 16:24's placeholder held the heading "Doxology" and 16:25's opening bracket, both moved to 16:25 |
+| LUZZI | 16 | |
+| BLPD | 2 | 1 Kgs 15:6 and 15:32, printed as a bare number with a footnote (the import had left "6i"/"32ii" in the verse before); the NT verses BLPD prints in brackets stay text |
+| VGCL, DRB | 0 | these editions print the verses |
+| NVBSE | 0 | marks them "(n)" inside the verse before, with no number of their own |
+
+Omitted rows are never embedded or searched (`/search/similar` from one answers 404). A reference that asks only for omitted verses (`Mk9:44` in CEI 2008) gets the row plus a `VERSE_OMITTED` entry in the `/quote` response's `notices`; a range that includes them (`Mk9:43-48`) gets the rows only.
 
 ## ⚠️ General: One Heading Position per Verse
 
