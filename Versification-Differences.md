@@ -60,7 +60,7 @@ NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 a
 | `1chr-5-6` | 1 Chr 5:27-41 (Hebrew) are 6:1-15 (Vulgate/English). | NABRE: 1Chr 5 = 1-41; 1Chr 6 = 1-45,49-50,46-48,51-66<br>CEI2008, NVBSE, BLPD: 1Chr 5 = 1-41; 1Chr 6 = 1-66<br>VGCL, DRB, LUZZI: 1Chr 5 = 1-26; 1Chr 6 = 1-81 |
 | `2chr-1-2` | 2 Chr 1:18 (Hebrew) is 2:1 (Vulgate/English). | NABRE, CEI2008, NVBSE, BLPD: 2Chr 1 = 1-18; 2Chr 2 = 1-17<br>VGCL, DRB, LUZZI: 2Chr 1 = 1-17; 2Chr 2 = 1-18 |
 | `2chr-13-14` | 2 Chr 13:23 (Hebrew, also LUZZI) is 14:1 in the Vulgate (VGCL, DRB). | NABRE, CEI2008, NVBSE, BLPD, LUZZI: 2Chr 13 = 1-23; 2Chr 14 = 1-14<br>VGCL, DRB: 2Chr 13 = 1-22; 2Chr 14 = 1-15 |
-| `neh-3-4` | Neh 3:33-38 (Hebrew) are 4:1-6 (Vulgate/English). | NABRE, CEI2008, NVBSE: Neh 3 = 1-38; Neh 4 = 1-17<br>BLPD: Neh 3 = 1-27,27-38; Neh 4 = 1-17<br>VGCL, DRB: Neh 3 = 1-31; Neh 4 = 1-23<br>LUZZI: Neh 3 = 1-32; Neh 4 = 1-23 |
+| `neh-3-4` | Neh 3:33-38 (Hebrew) are 4:1-6 (Vulgate/English). | NABRE, CEI2008, NVBSE: Neh 3 = 1-38; Neh 4 = 1-17<br>BLPD: Neh 3 = 1-25,26b,27,27a,28-38 (vatican.va's division since `039`); Neh 4 = 1-17<br>VGCL, DRB: Neh 3 = 1-31; Neh 4 = 1-23<br>LUZZI: Neh 3 = 1-32; Neh 4 = 1-23 |
 | `neh-9-10` | Neh 10:1 (Hebrew) is 9:38 (Vulgate/English). | NABRE, CEI2008, NVBSE, BLPD: Neh 9 = 1-37; Neh 10 = 1-40<br>VGCL, DRB, LUZZI: Neh 9 = 1-38; Neh 10 = 1-39 |
 | `eccl-4-5` | Eccl 4:17 (Hebrew, also the Vulgate) is 5:1 in LUZZI (English numbering). | NABRE, CEI2008, NVBSE, BLPD, VGCL, DRB: Eccl 4 = 1-17; Eccl 5 = 1-19<br>LUZZI: Eccl 4 = 1-16; Eccl 5 = 1-20 |
 | `is-8-9` | Is 8:23 (Hebrew, also LUZZI) is 9:1 in the Vulgate (VGCL, DRB). | NABRE, CEI2008, NVBSE, BLPD, LUZZI: Is 8 = 1-23; Is 9 = 1-20<br>VGCL, DRB: Is 8 = 1-22; Is 9 = 1-21 |
@@ -89,7 +89,7 @@ NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 a
 | Case | What happens | Verse labels per edition |
 |---|---|---|
 | `dn-3-additions` | Catholic editions number the Greek additions inside Dn 3 (3:24-90, so 3:1-100 with 3:91-100 = Hebrew 3:24-33); LUZZI has only the Hebrew/Aramaic text, where 3:31-33 are 4:1-3. | NABRE, CEI2008, NVBSE, BLPD, VGCL, DRB: Dn 3 = 1-100; Dn 4 = 1-34<br>LUZZI: Dn 3 = 1-30; Dn 4 = 1-37 |
-| `est-greek-hebrew` | Editions with both texts of Esther store a HEBREW and a GREEK run per chapter; the Greek additions are lettered (1a-1r before 1:1). | NABRE, CEI2008: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1l,1m,1n,1o,1p,1q,1r,1-22<br>NVBSE: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1-22 |
+| `est-greek-hebrew` | Editions with both texts of Esther store a HEBREW and a GREEK run per chapter; the Greek additions are lettered (1a-1r before 1:1). | NABRE, CEI2008, BLPD: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1l,1m,1n,1o,1p,1q,1r,1-22<br>NVBSE: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1-22 |
 | `cei-est-8-2-9-30` | CEI 2008 prints Est 8:2 in both the Greek and the Hebrew text, and Hebrew 9:30 (the Greek has no 9:30); restored by migration `038` (until then our rows lacked them and 8:1 GREEK held 8:2's text). | CEI2008: Est 8 hebrew = 1-17; Est 8 greek = 1-12,12a,12b,12c,12d,12e,12f,12g,12h,12i,12k,12l,12m,12n,12o,12p,12q,12r,12s,12t,12u,12v,13-17; Est 9 hebrew = 1-32; Est 9 greek = 1-29,31-32 |
 
 ### Verses printed in parts, in a different order

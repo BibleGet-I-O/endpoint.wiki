@@ -22,20 +22,9 @@ CALL generate_bible_idx('NVBSE', 'NVBSE_idx', 'LATIN');
 
 Re-verified on 2026-05-09: NABRE Daniel chapter 13 has 64 contiguous verses (1–64) and chapter 14 has 42 contiguous verses (1–42). No gaps. The original report appears to have been incorrect or based on a stale snapshot. No action needed.
 
-## ⚠️ BLPD: Greek Esther Additions Still Missing
+## ✅ BLPD: Greek Esther Additions (resolved 2026-11-16, migration `039`)
 
-BLPD Esther stores 10 chapters / 167 verses, **all tagged `verseorigin = 'HEBREW'`**. The Greek additions (typically chapters A–F, ~107 additional verses in NABRE/NVBSE) are still not imported.
-
-For comparison (verses per edition for book 19):
-
-| Edition  | HEBREW | GREEK | Total |
-|----------|-------:|------:|------:|
-| BLPD     |    167 |     0 |   167 |
-| CEI2008  |    165 |   253 |   418 |
-| NABRE    |    167 |   270 |   437 |
-| NVBSE    |    167 |   282 |   449 |
-
-The `verseorigin` tagging itself has been applied (an improvement over the original report) — only the Greek text still needs to be imported.
+BLPD's Esther had only the Hebrew text (167 verses, `verseorigin = 'HEBREW'`). BLPD prints the Greek additions apart ("Ester. Suplementos griegos", 103 verses on vatican.va). Migration `039` adds a GREEK text stored like NABRE's and NVBSE's, so that a reference answers alike in every Catholic edition and a comparison view lines the verses up: the canonical verses repeat the Hebrew text and the additions sit at their places, lettered by content against VGCL and the other editions: A 1:1a-1r, B 3:13a-g, C 4:8b and 4:17a-ff, D the Greek 5:1-2 with 5:1a-1k and 5:2a-2d (NABRE/VGCL letters), E 8:12a-v (CEI 2008's division, which matches BLPD's 21 verses), F 10:3a-l. `BLPD_idx` lists Esther's ten chapters twice, as NABRE and NVBSE do.
 
 ## ✅ LUZZI: Non-Standard idx Schema (resolved 2026-05-09)
 
@@ -250,13 +239,15 @@ Standard going forward should be `NULL` for absent sub-verses. Until normalizati
 
 Found by the verse-structure snapshots ([[Versification Differences]]) and checked against the NABRE source: Sir 33 is printed 20a, 21, 20b but was stored 20a, 20b, 21; Sir 41 is printed 14b, 15, 14a but was stored 14a, 14b, 15. Each row had the right text for its label; only the reading order was wrong. Migration `037` hands the rows' own `"verseID"`s out in printed order (found by label, so it works on any copy of NABRE). From [#185](https://github.com/BibleGet-I-O/endpoint/issues/185).
 
-## ⚠️ BLPD: Isaiah Truncated at Chapter 64
+## ✅ BLPD: Isaiah 65-66, Jeremiah 51-52 and Job 42 Missing (resolved 2026-11-16, migration `039`)
 
-Isaiah (book 29) has 64 chapters; 65 and 66 are missing. See [#185](https://github.com/BibleGet-I-O/endpoint/issues/185).
+These five chapters had been missing since the original import (the 2021 database backup already lacked them). Migration `039` adds them from vatican.va (archive/ESL0506), the source BLPD was imported from, as part of a full check of BLPD against it: see "BLPD checked against vatican.va" below.
 
-## ⚠️ BLPD: Jeremiah Truncated at Chapter 50
+## ✅ BLPD Checked Against vatican.va (2026-11-16, migration `039`)
 
-Still 50 chapters / 1,268 verses for Jeremiah (book 30). Chapters 51 (Oracle against Babylon, 64 verses) and 52 (Historical appendix, 34 verses) remain missing. The printed BLPD includes the complete text. See [[Jeremiah Textual Traditions]].
+Every BLPD verse was compared with vatican.va in the private archive [BibleGet-I-O/BLPD-vatican](https://github.com/BibleGet-I-O/BLPD-vatican), which records each decision with its reason. The differences went both ways. 300 verses took vatican.va's wording (errors from the 2015 import: typos, gender or number agreement, dropped or duplicated words, verses cut short); 82 kept ours because vatican.va has the error (parallel-passage references and displaced-verse markers leaked into the text, Song of Songs speaker labels attached to the previous verse, doubled punctuation). 18 chapters follow vatican.va's verse division and printed displacements (lettered half-lines: Gen 47:5a, 6b, 5b; Jc 20:36b … 36a; Ps 37:14c, 34b, 40b; Si 43:16a, 17a, 16b, 17b; Za 4:6a-6b, 10a-10b; 1 Co 16:5-6 split; …). The text is licensed, not public, so the data half of `039` lives in that archive; the public `039` checks the result and rebuilds `BLPD_idx`.
+
+Open: Mk 8:29 is cut short in both copies ([#191](https://github.com/BibleGet-I-O/endpoint/issues/191)); our order of Job 24, 26, 29, 31 and Isaiah 38 (e.g. Job 26:5-14 before 26:1-4) is not confirmed by vatican.va, which prints those chapters in numeric order ([#192](https://github.com/BibleGet-I-O/endpoint/issues/192)).
 
 ## ✅ NVBSE: Jeremiah Verse Gaps (resolved 2026-05-11)
 
@@ -277,10 +268,6 @@ Resolved on 2026-05-11 by direct edit on both backends (MariaDB `biblegetio.NVBS
 Repeated once per verse. Final state on both backends: row count `35,855 → 35,857`, max `verseID = 35857`, Jer 25 = 38 contiguous verses, Jer 51 = 64 contiguous verses. PG sequence advanced via `setval('"NVBSE_verseID_seq"', 35857)`; MariaDB `AUTO_INCREMENT` reset to 35858. MD5 of the four touched rows matches across both backends. The PG `text_hash` trigger refreshed automatically on the truncate UPDATEs and INSERTs; `embedding` for the two new rows is left `NULL` and will be regenerated out of band.
 
 `NVBSE_idx` (book 30) was also updated on both backends: `verses_count` positions 25 and 51 went from `37→38` and `63→64`, matching the already-correct `verses_last`. Targeted UPDATE rather than a full `generate_bible_idx` rebuild, since only one book's CSV needed touching.
-
-## ⚠️ BLPD: Job Truncated at 41 Chapters
-
-Still 41 chapters / 1,056 verses for Job (book 22), versus 42 chapters / ~1,070 verses in other editions. See [[Other Textual Divergences]].
 
 ---
 
