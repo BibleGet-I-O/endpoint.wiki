@@ -50,7 +50,7 @@ Only `embedding_labse`, the default column, tracks `text_hash`. A row is stale w
 
 Migrations that need this step are marked "yes" in the table below. The others change only layout, headings, `verseID` or constraints, and they carry embeddings and hashes over unchanged.
 
-## Overview: 019-040
+## Overview: 019-041
 
 | # | File | Editions | What it does | Re-embed | PR |
 |---|------|----------|--------------|----------|----|
@@ -76,6 +76,7 @@ Migrations that need this step are marked "yes" in the table below. The others c
 | `038` | `038-cei2008-esther-repairs.sql` | CEI2008 | Esther: 12 damaged rows get bibbiaedu.it's text, 8:2 (both texts) and Hebrew 9:30 inserted, table rebuilt in reading order, Esther index fixed | yes (15 rows, both columns) | [#190](https://github.com/BibleGet-I-O/endpoint/pull/190) |
 | `039` | `039-blpd-text-from-archive.sql` (+ private data half) | BLPD | Text checked against vatican.va: 300 wording fixes, 18 chapters realigned, Job 42 / Is 65-66 / Jr 51-52 added, Greek Esther; `BLPD_idx` rebuilt | yes (864 rows) | (BLPD PR) |
 | `040` | `040-blpd-headings.sql` (+ private data half) | BLPD | Section headings (1,296) and Psalm 119's stanza letters (22) from vatican.va into `title1`-`title3`, 23 mid-verse | no | (BLPD headings PR) |
+| `041` | `041-nvbse-text-from-archive.sql` (+ private data half) | NVBSE | Checked against vatican.va: 21 merged verses restored, import damage repaired, vatican.va's conventions (ae/oe, curly quotes, em dashes), Dn 3:91-100 numbers to `verseequiv`; `NVBSE_idx` rebuilt | yes (~20,500 rows) | (NVBSE PR) |
 
 Dependencies beyond plain numeric order: `020` needs `015`; `025` needs `023` and `024`; `026` keys its rows on identity because `025` renumbers `verseID`; `027` and `028` need `024`; `029` needs `028`.
 
@@ -218,3 +219,7 @@ BLPD was checked verse by verse against vatican.va (archive/ESL0506) in the priv
 ## 040: BLPD section headings and Psalm 119's stanza letters
 
 vatican.va prints BLPD's headings: higher-level ones (`Enunciado`) and section headings (`Titulointerior`), plus Psalm 119's stanza letters as paragraphs of their own. The archive's `scripts/headings.py` places them on the verse they introduce, in printed order in `title1`-`title3`, or with a `title_position` where a heading interrupts a verse (23 verses; positions checked like `bibleget_title_position_ok()`). A heading printed at the end of a page belongs to the next chapter's first verse; "SALMO n" and book/chapter titles are left out; the letters are stored without brackets ("Bet"), as NABRE and CEI 2008 store theirs. vatican.va's misprints in headings are corrected (listed in the archive's `reports/heading-fixes.tsv`). As for 039, the data half is private and the public half checks the result (1,245 rows, md5). No re-embedding: headings aren't part of the embedded text.
+
+## 041: NVBSE from the NVBSE-vatican archive
+
+As 039 for BLPD: NVBSE was checked verse by verse against the Nova Vulgata on vatican.va in the private archive [BibleGet-I-O/NVBSE-vatican](https://github.com/BibleGet-I-O/NVBSE-vatican) (see [[Known Data Issues]]). The data half, generated there (`scripts/migration.py` → `migrations/041-nvbse-from-archive.sql`), replaces NVBSE's rows in reading order (35,857 → 35,878) and keeps a row's embeddings when its text is unchanged; the public half refuses to run unless the table holds exactly that content (row count and md5), then rebuilds `NVBSE_idx`. About 20,500 rows change text (mostly the spelling conventions), so re-embed NVBSE with both columns afterwards.

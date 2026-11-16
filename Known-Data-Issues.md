@@ -50,21 +50,18 @@ Pre-flight audit verified that all 8 anomalous rows had identical text in `NABRE
 
 Live API smoke-tested post-migration: `Sir41:16` now returns both sub-verses with `verseequiv ∈ {'16a','16b'}`, and NABRE's Wis 12:1 was returned with `Wis11:26` (a request for `Wis12:1` found no row). Since 2026-11 a reference selects it by its label instead: see [[Versification Differences]]. `NABRE_old` is left as VARCHAR (legacy backup, not used by the live API).
 
-## ⚠️ NVBSE: Inline Cross-Reference Numbers in Daniel 3:91–100
+## ✅ NVBSE: Inline Cross-Reference Numbers in Daniel 3:91–100 (resolved 2026-11-16, migration `041`)
 
-NVBSE Daniel 3 verses 91–100 begin with an inline numeral (24–33) embedded in the text, e.g.:
+NVBSE Daniel 3:91–100 began with the Hebrew/Aramaic verse number (24–33) inside the text (`"24 Tunc Nabuchodonosor rex obstupuit..."`). These are genuine cross-references, not noise: vatican.va prints them, and they tie the Vulgate's 91–100 to the Hebrew 3:24–33 (see [[Daniel Deuterocanonical Additions]]). Migration `041` moves them out of the text into `verseequiv`, as BLPD already stores them, so the two editions that carry this cross-reference agree. `versedescr` would be the more fitting column; the alternate-numbering column of [#184](https://github.com/BibleGet-I-O/endpoint/issues/184) (`alt_ref`) will be its home for both editions.
 
-- v.91: `"24 Tunc Nabuchodonosor rex obstupuit..."`
-- v.92: `"25 Respondit et ait..."`
-- v.100: `"33 Signa eius quam magna sunt..."`
+## ✅ NVBSE Checked Against vatican.va (2026-11-16, migration `041`)
 
-**Not** import noise — these are intentional editorial markers carried over from the Nova Vulgata source itself. Both [vatican.va](https://www.vatican.va/archive/bible/nova_vulgata/documents/nova-vulgata_vt_danielis_lt.html#3) and [bibbiaedu.it (CEI)](https://www.bibbiaedu.it/NOVAVULGATA/vt/Dn/3/) print them; CEI parenthesizes them. The CEI page explains the boundary between vv.24–90 (the Greek/Theodotion-derived Prayer of Azariah and Song of the Three Young Men) and the resumed Hebrew/Aramaic narrative at v.91 with this preface:
+Every NVBSE verse was compared with the Nova Vulgata on vatican.va in the private archive [BibleGet-I-O/NVBSE-vatican](https://github.com/BibleGet-I-O/NVBSE-vatican), which records each decision with its reason:
 
-> *(Hucusque non habetur in Hebraeo et, quae posuimus, de Theodotionis editione translata sunt.)*
-
-So the inline numerals 24–33 are the Hebrew/Aramaic-equivalent verse numbers for what the Vulgate counts as 91–100 (Hebrew Daniel 3 ends at v.30; vv.31–33 then map to Protestant Daniel 4:1–3). They are **cross-references to an alternate numbering system**, exactly the role the schema assigns to `versedescr`.
-
-Cleanup: lift the leading numeral out of `text` and into a structured column on every NVBSE row 91–100. Per the schema, `versedescr` is the semantically correct target. BLPD already populates this cross-reference but uses `verseequiv` — see [[Daniel Deuterocanonical Additions]] for the convention discussion. Whichever column wins for the project, the NVBSE rows should be normalized to match.
+- 21 verses that the 2015 import had merged into the verse before are rows of their own again (Num 3:10, 1 Reg 14:2, 1 Par 27:18, Ez 36:3, Ez 40:31, Mt 17:22, Mt 18:12, Mt 23:15, Mc 7:17, Mc 9:45 and 47, Mc 11:27, Mc 15:29, Lc 17:37, Lc 23:18, Io 5:5, Act 3:18, Act 8:38, Act 15:35, Act 28:30, Rom 16:25). These were most of the "gaps" the versification snapshots showed; the ones left are verses the Nova Vulgata's critical text omits (Mt 17:21, Act 8:37, …, marked "(21)", "(37)" in the text).
+- 314 words split by a space ("fi lias", "Do minus", mostly in a chapter's first verse), dashes rendered as "C" ("Ioseph C;", "Chic"), typos ("edentem", "lœl", "dicentcs", "cius"), Sir 9:9's "(10. 11)" and the empty Deut 32:27 repaired.
+- vatican.va's spelling conventions adopted: ae/oe spelled out instead of the æ/œ ligatures, which the import had applied mechanically ("Isræl" 2,584 times, so a keyword search for "Israel" found nothing; see also [#196](https://github.com/BibleGet-I-O/endpoint/issues/196)); curly quotation marks, straight ones only for a quotation nested in another; em dashes, with 309 parenthetical dashes restored that both copies had lost (vatican.va shows them as soft hyphens).
+- `NVBSE_idx` rebuilt from the rows, which also fixes the counts in [#187](https://github.com/BibleGet-I-O/endpoint/issues/187).
 
 ## ⚠️ NVBSE: Editorial Boundary Notes Stripped from Daniel 3:90 and 12:13 (no schema home)
 

@@ -105,7 +105,7 @@ Even among Catholic editions, verse divisions differ in three places:
 
 ### BLPD: Explicit `verseequiv` Mapping
 
-BLPD is the **only edition** that uses `verseequiv` to cross-reference the Protestant verse numbers within the Catholic 100-verse chapter 3:
+BLPD and, since migration `041`, NVBSE (whose text used to begin with the number) use `verseequiv` to cross-reference the Hebrew/Protestant verse numbers within the Catholic 100-verse chapter 3:
 
 ```
 verse=91,  verseequiv='24'   →  Protestant v24
