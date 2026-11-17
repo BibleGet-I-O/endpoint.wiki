@@ -62,6 +62,8 @@ A few editions have occasional sub-verses in other books:
 | **BLPD** | Isaiah (29) | 7:8, 7:9 | 8a/8b, 9a/9b |
 | **BLPD** | Obadiah (38) | 1:1 | 1b/1c |
 
+The BLPD rows above are examples: since migration `039` BLPD has lettered verses in many more places (Gen 47, Josh 7, 2 Kgs 7, Ezra 3, Job 31:40c, several Psalms, Isaiah, Jeremiah, Baruch, Micah, Nahum). The complete, current list is the BLPD snapshot in the endpoint repo, `tests/fixtures/versification/BLPD.txt`.
+
 These are rare but must be handled correctly by the unique key and by client applications.
 
 The CEI2008 rows reproduce passages that CEI 2008 itself prints out of numerical order. They were restored by migration `025` (see [[Known Data Issues]]); before that, the halves were glued into a single row, or, in Job 31, numbered 35-41.

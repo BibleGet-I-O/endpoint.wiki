@@ -27,6 +27,7 @@ The **index table** reports 20 chapters: 10 HEBREW followed by 10 GREEK.
 CEI 2008's Greek text carries the signs `⌈ ⌉` and `⊥`, which mark where the Nova Vulgata differs from the Greek text translated; see [CEI 2008's variant signs](Bible-Editions#cei-2008s-variant-signs).
 
 **Printed labels and cross-references** (before migration `046`, both in `versedescr`):
+
 | Edition | Column | Example |
 |---------|--------|---------|
 | CEI2008 | -- | -- |
@@ -97,7 +98,7 @@ When comparing the same Esther passage across editions:
 1. **Hebrew base text** aligns directly: `(book=19, chapter=N, verse=V, text_tradition='HEBREW')` is comparable across all editions for chapters 1-10.
 
 2. **Greek additions** require mapping between the two storage patterns:
-   - Parallel editions (CEI2008, NABRE): Greek additions are lettered sub-verses within chapters 1-10
+   - Parallel editions (CEI2008, NABRE, NVBSE, BLPD): Greek additions are lettered sub-verses within chapters 1-10
    - Supplementary editions (VGCL, DRB): Greek additions are also lettered sub-verses within chapters 1-10, AND are duplicated as full text in chapters 11-16
 
 3. **Chapter 10 overlap**: In the supplementary pattern, chapter 10 verses 4-13 are GREEK-only continuations. In the parallel pattern, the same content appears as lettered sub-verses of chapter 10, verse 3 (3a through 3l).

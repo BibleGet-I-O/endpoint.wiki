@@ -236,7 +236,6 @@ Per-title positions (`title1_position` … `title3_position`) or a separate head
 
 Migration `046` resolved this in PostgreSQL: `verseequiv` is gone, the printed letter is in `verse_segment` (`'a'`), cross-numbers are in `alt_ref`, and the `''` values (an import leftover) became `NULL`. `verse_segment`, `alt_ref` and `acrostic` reject `''` (`CHECK (col <> '')`). The legacy v3 MariaDB tables still have the mixed convention below.
 
-
 The convention divide persists, with one new wrinkle: CEI2008 is now **mixed** (mostly empty string, but with 95 NULL rows). Counts as of 2026-05-09:
 
 | Edition  | NULL    | empty `''` | non-empty |

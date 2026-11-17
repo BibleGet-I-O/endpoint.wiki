@@ -251,7 +251,7 @@ Step 2 of the plan in [[Design Verse Rendering Modes]]. `044` adds `printed_chap
 | `versedescr` `'11:2'` (DRB, VGCL Greek Esther: the Vulgate position) | `alt_ref` |
 | `versedescr` `'A:1'` … (NABRE Esther) | `verse_label` |
 | `versedescr` letter names (`Alef`, BLPD's `[Alef] `) | `acrostic` (brackets and spaces stripped) |
-| a heading that is only a letter name in the edition's spelling (LUZZI Ps 119, NABRE Ps 37 and 119, VGCL Ps 118 and Lam 1-4; CEI2008, BLPD) | `acrostic` as well; the heading stays. Counted per chapter (22; 66 for Lam 3; VGCL Lam 1 has 21) |
+| a heading that is only a letter name in the edition's spelling (LUZZI Ps 119, NABRE Ps 37 and 119, VGCL Ps 118 and Lam 1-4; CEI2008, BLPD) | `acrostic` as well; the heading stays. Counted per chapter (22; 66 for Lam 3; VGCL Lam 1 has 21; CEI2008 Ps 9 has 10 and Ps 10 has 7, the two halves of one alphabet) |
 | `''` | `NULL` (an import leftover) |
 | `verseorigin` | `text_tradition` (added, all `NULL`, to LUZZI and DIVCOM) |
 | `"verseID"` | `sort_order` (still the primary key) |

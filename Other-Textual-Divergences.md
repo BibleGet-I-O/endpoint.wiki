@@ -41,7 +41,7 @@ Total verse counts: CEI2008 = 1,071; VGCL = 1,070; NVBSE = 1,069; LUZZI = 1,069.
 
 The chapters 39-42 divergence is significant: 5 verses move from chapter 39 to chapter 40 between the Vulgate and modern traditions. This reflects the broader scholarly observation that the LXX of Job is roughly one-sixth shorter than the MT -- Origen noted the discrepancy and marked missing sections with asterisks in his Hexapla.
 
-**BLPD anomaly:** BLPD has only **41 chapters** and **1,056 verses** for Job -- significantly fewer than any other edition. This appears to be a data import issue (missing chapter 28 or another chapter entirely).
+**BLPD anomaly (resolved):** BLPD used to have only **41 chapters** and **1,056 verses** for Job, a data import gap. Since migration `039` (BLPD rebuilt from the private BLPD-vatican archive) it has all 42 chapters.
 
 **Printed labels:** NABRE prints the first words of Job 10:1 at the end of chapter 9. Since migration `045` that row is 10:1 with `printed_chapter = 9` and `verse_label = '10:1'` (before, it was stored as 9:35 with `verseequiv = '10:1a'`); see [[Versification Differences]].
 

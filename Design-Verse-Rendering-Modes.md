@@ -194,6 +194,8 @@ The two-row storage we use for Job 9:35 / Wis 11:26 already works for all three 
 | `print` | Renders ch.9 sequentially: 9:33, 9:34, 9:35 ("that I might speak…"), then 10:1a ("I loathe my life."). Then ch.10 begins. ✅ Matches paper. |
 | `web` | Same as print for ch.9's own page. No special carry-over needed because the bridge content is *already in this chapter*, not carried in from elsewhere. |
 
+*(The `data` row above and the next paragraph describe the state when the proposal was written. Since migrations `045`/`046` the bridge row is stored as 10:1 with `printed_chapter = 9` and `verse_label = '10:1'`, and `PrintedLabel.php` is gone; see [Versification Differences](Versification-Differences).)*
+
 So backward bridges work today without further data changes; print mode (step 5 of the plan in the design doc `docs/superpowers/specs/2026-11-15-printed-label-queries-design.md`) will reproduce the printed placement from the stored placement and `verseequiv`. Forward bridges (John 7:53) do not have a settled storage convention yet — see Section B.
 
 ## Open questions
