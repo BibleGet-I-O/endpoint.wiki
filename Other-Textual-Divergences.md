@@ -22,7 +22,7 @@ Tobit has the **largest observed verse count divergence** of any book in the cur
 
 The 54-verse difference between the Vulgate and modern critical editions reflects the textual history of Tobit: the book exists in a short Greek recension (GI), a longer Greek recension (GII), and an Aramaic/Hebrew version from the Dead Sea Scrolls (Qumran) that aligns more closely with the longer form. The Vulgate (and therefore VGCL/DRB) follows the longer tradition; modern Catholic translations follow the shorter critical text.
 
-**Current handling:** No `verseorigin` or `verseequiv` is used. The verse count differences are simply a consequence of different source texts. Cross-edition alignment of Tobit between VGCL/DRB and modern editions requires chapter-by-chapter verse mapping.
+**Current handling:** No `text_tradition` or `verse_segment` is used. The verse count differences are simply a consequence of different source texts. Cross-edition alignment of Tobit between VGCL/DRB and modern editions requires chapter-by-chapter verse mapping.
 
 ### Job (book 22) -- Structural Differences in Later Chapters
 
@@ -43,7 +43,7 @@ The chapters 39-42 divergence is significant: 5 verses move from chapter 39 to c
 
 **BLPD anomaly:** BLPD has only **41 chapters** and **1,056 verses** for Job -- significantly fewer than any other edition. This appears to be a data import issue (missing chapter 28 or another chapter entirely).
 
-**verseequiv usage:** NABRE has a single `verseequiv` entry: Job 9:35 → `10:1a`, indicating a verse boundary difference with another tradition.
+**Printed labels:** NABRE prints the first words of Job 10:1 at the end of chapter 9. Since migration `045` that row is 10:1 with `printed_chapter = 9` and `verse_label = '10:1'` (before, it was stored as 9:35 with `verseequiv = '10:1a'`); see [[Versification Differences]].
 
 ### Exodus (book 2) -- Chapter 40 Divergence
 
@@ -75,7 +75,7 @@ Papyrus 967 (an early LXX manuscript) places chapters 36-39 in a different order
 
 Total verse counts vary slightly: CEI2008/NABRE = 1,273; VGCL/DRB = 1,272; NVBSE = 1,268.
 
-**verseequiv usage:** NVBSE has 4 sub-verse entries in Ezekiel 40:42-43 (42a/42b, 43a/43b).
+**`verse_segment` usage:** NVBSE has 4 sub-verse entries in Ezekiel 40:42-43 (42a/42b, 43a/43b).
 
 ## Not Yet Reflected in the Database
 
@@ -101,7 +101,7 @@ Various passage orderings and expansions differ between MT and LXX traditions. C
 
 The LXX (titled "3 Kingdoms") has notable differences around the Solomon narratives and the placement of Jeroboam material. Current editions are largely aligned: most have 817 total verses; NVBSE has 815.
 
-**verseequiv usage:** BLPD has 3 sub-verse entries in 1 Kings (9:17a/17b, 11:25b).
+**`verse_segment` usage:** BLPD has 3 sub-verse entries in 1 Kings (9:17a/17b, 11:25b).
 
 ## Verse Count Summary Across All Editions
 
@@ -128,13 +128,13 @@ For all books listed on this page, the current approach is **implicit alignment*
 ### Recommendations for Future Work
 
 1. **Tobit** deserves the most attention. The 54-verse gap between Vulgate and modern editions may warrant:
-   - A `versedescr` cross-reference mapping between VGCL/DRB verse numbers and modern edition verse numbers
+   - An `alt_ref` cross-reference mapping between VGCL/DRB verse numbers and modern edition verse numbers
    - Or at minimum, a documented chapter-by-chapter mapping table (similar to the Psalms mapping)
 
 2. **Job chapters 39-42** should have a documented verse mapping between the Vulgate and modern traditions, as the redistribution of 5 verses between chapters 39-40 is significant enough to break naive alignment.
 
 3. **BLPD Job** needs investigation -- the missing chapter (41 instead of 42) is likely a data import error.
 
-4. **If LXX-based editions are added** in the future, the same approach recommended for [[Jeremiah|Jeremiah Textual Traditions]] should apply: store them as separate edition tables rather than attempting `verseorigin` merging, since the structural differences (section reordering in Proverbs, narrative omissions in 1 Samuel, tabernacle reorganization in Exodus) are too fundamental for verse-level tracking.
+4. **If LXX-based editions are added** in the future, the same approach recommended for [[Jeremiah|Jeremiah Textual Traditions]] should apply: store them as separate edition tables rather than attempting `text_tradition` merging, since the structural differences (section reordering in Proverbs, narrative omissions in 1 Samuel, tabernacle reorganization in Exodus) are too fundamental for verse-level tracking.
 
-5. **The `verseorigin` column should remain reserved for Esther**, where the Greek and Hebrew traditions are genuinely parallel alternative texts of the same narrative. For all other books, the divergences are better described as "different editions of the text" rather than "parallel traditions within a single edition."
+5. **The `text_tradition` column (`verseorigin` before migration `046`) should remain reserved for Esther**, where the Greek and Hebrew traditions are genuinely parallel alternative texts of the same narrative. For all other books, the divergences are better described as "different editions of the text" rather than "parallel traditions within a single edition."

@@ -46,7 +46,7 @@ See [[Esther Greek and Hebrew Variants]] for full details.
 | All Catholic editions | 14 | Includes deuterocanonical additions: Prayer of Azariah (within ch 3), Susanna (ch 13), Bel and the Dragon (ch 14) |
 | LUZZI (Protestant) | 12 | No deuterocanonical additions |
 
-Daniel does NOT use `verseorigin` in any edition -- the deuterocanonical additions are stored as part of the unified text, not as Greek/Hebrew variants.
+Daniel does NOT use `text_tradition` (`verseorigin` before migration `046`, and on v3) in any edition -- the deuterocanonical additions are stored as part of the unified text, not as Greek/Hebrew variants.
 
 ### Baruch Chapters
 
@@ -71,7 +71,7 @@ Both systems have 150 Psalms, but the numbering differs between Psalm 9 and Psal
 - The reference "good" edition for schema validation
 - Esther uses the **parallel** pattern with full Greek/Hebrew coverage
 - Has 20 Esther chapters in its idx (10 Hebrew + 10 Greek)
-- `verseequiv` is empty string `''` (not NULL) when no sub-verse applies, except in the rows rewritten or inserted by migration `025`, which use `NULL`
+- Its psalms carry the Greek/Vulgate number as a cross-number in `alt_ref` (`(9,22)`), and its acrostic verses the letter in `acrostic` (`Alef`…) as well as in the heading. Until migration `046`, `verseequiv` was the empty string `''` (not NULL) in most rows where no sub-verse applies (an import leftover, as it still is on v3); `046` made these `NULL`
 - **Source:** bibbiaedu.it, the publisher's site and the only published digital CEI 2008 (vatican.va and LaParola.net have the 1974 translation). A byte-for-byte archive of the site is kept in the private repository `BibleGet-I-O/CEI2008-bibbiaedu`
 - **Formatting (PostgreSQL):** poetic lines use `<pof>` / `<po>` / `<poi>` / `<pol>` …; lead-ins and psalm superscriptions stay untagged lines (migration `023`)
 - **Section headings** in `title1`-`title3` for Gen, Ex, Lv, Nm and Psalms only (552 verses), the only books for which the site has them. Psalm acrostic letters are included. Gen 2:4, Ps 10:8 and Ps 37:28 use `title_position`
@@ -99,8 +99,9 @@ The signs belong to the printed text, so `text` keeps them as bibbiaedu.it print
 
 ### NABRE (English)
 - Follows the same parallel Esther pattern as CEI2008
-- Esther Greek additions use lettered section references (A:1 through F:11) in `versedescr`
-- Job has lettered sub-verses (33:20a/20b, 41:14a/14b) -- one of the few non-Esther uses of `verseequiv`
+- Esther Greek additions are printed with lettered section references (A:1 through F:11), stored in `verse_label` (in `versedescr` before migration `046`, and on v3)
+- Sirach has lettered sub-verses (33:20a/20b, 41:14a/14b) -- one of the few non-Esther uses of `verse_segment`
+- Acrostic letters (Ps 37, Ps 119) are in `acrostic` as well as in the headings (since `046`)
 - **Source:** the publisher's SCML files (one per book), converted to XML for the 2015 import. They are kept in the private repository `BibleGet-I-O/NABRE-source`
 - **Section headings** (book divisions, section headings, psalm subtitles, stanza numerals, acrostic letters) are in `title1`-`title3` for 3,432 verses, 62 of them mid-verse with `title_position` (migration `029`)
 - Num 25:19 ("After the plague", printed at the head of chapter 26) and 26:19 were fixed by migration `028`
@@ -114,7 +115,7 @@ The signs belong to the printed text, so `text` keeps them as bibbiaedu.it print
 ### VGCL (Latin)
 - Vulgata Clementina, the traditional Latin Vulgate
 - Supplementary Esther pattern: ch 1-10 (Hebrew + Greek base) plus ch 11-16 (Greek additions)
-- Cross-references in `versedescr` use Vulgate chapter:verse numbering (e.g., `11:2`, `16:24`)
+- Cross-references in `alt_ref` (`versedescr` before migration `046`, and on v3) use Vulgate chapter:verse numbering (e.g., `11:2`, `16:24`)
 - **Source:** the Clementine Vulgate Project text (vulsearch.sourceforge.net), mirrored at [BibleGet-I-O/Clementine-Vulgate](https://github.com/BibleGet-I-O/Clementine-Vulgate). Its markup is stored as in the other editions: poetry as `<pof>`/`<po>`/`<pol>`, Song of Songs speakers as `<speaker>`, and acrostic letters and the few headings in `title1`. See [[Known Data Issues]].
 - Uses Vulgate Psalm numbering
 
@@ -122,7 +123,7 @@ The signs belong to the printed text, so `text` keeps them as bibbiaedu.it print
 - Douay-Rheims with Challoner's revision, based on the Latin Vulgate
 - Same supplementary Esther pattern as VGCL
 - Same Vulgate Psalm numbering as VGCL
-- Cross-reference pattern in `versedescr` matches VGCL
+- Cross-reference pattern in `alt_ref` (v3: `versedescr`) matches VGCL
 
 ### BLPD (Spanish)
 - Libro del Pueblo de Dios
@@ -134,7 +135,7 @@ The signs belong to the printed text, so `text` keeps them as bibbiaedu.it print
 - Only Protestant edition in the API
 - 66 books (no deuterocanonical books)
 - Daniel has 12 chapters (no Susanna, no Bel and the Dragon)
-- No verseorigin or verseequiv usage
+- No `text_tradition` or `verse_segment` usage (`text_tradition` was added, all `NULL`, by migration `046`); Ps 119's acrostic letters are in `acrostic` as well as in the headings
 - **Source:** the 1925 printing of Giovanni Luzzi's *Riveduta* by the Società Biblica Britannica e Forestiera, following the Libreria Sacre Scritture edition (Rome 1990, ISBN 88-237-1051-0). The digital text came from LaParola.net ("Luzzi/Riveduta") and was imported in 2015. This is recorded in `versions_available.notes`. The original import file is mirrored at [BibleGet-I-O/Luzzi-Riveduta](https://github.com/BibleGet-I-O/Luzzi-Riveduta); its README documents the file format.
 - **Section headings** are in `title1`-`title3` (1,651 verses). Four of them fall inside a verse and use `title_position` (see [[Database Schema#mid-verse-headings-title_position]]).
 - **Formatting (PostgreSQL):** poetic lines use `<pof>` / `<po>` / `<pol>`; the source's italics (words supplied by the translator) are kept as `<i>`.

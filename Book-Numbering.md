@@ -78,6 +78,8 @@ Two global tables provide book names and abbreviations in 25+ languages:
 
 Multiple abbreviations for the same language are separated by ` | `. The first value is the preferred abbreviation.
 
+In PostgreSQL a third table, **`biblebooks_codes`** (migration `046`), gives each book number its USFM and OSIS code (`GEN` / `Gen`, `EST` / `Esth`, …); `/metadata/biblebooks` returns it as `codes`. See [[Database Schema#book-codes-table-postgresql]].
+
 Supported languages: Afrikaans, Albanian, Amharic, Arabic, Chinese, Croatian, Czech, English, Filipino, French, German, Greek, Hungarian, Italian, Japanese, Korean, Latin, Polish, Portuguese, Romanian, Russian, Spanish, Tamil, Thai, Vietnamese.
 
 ## Notes on Alternate Naming

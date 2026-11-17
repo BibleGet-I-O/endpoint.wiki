@@ -25,6 +25,13 @@ The three sibling search endpoints (`/v3/search/keyword`, `/v3/search/semantic`,
   "univbooknum":     "1",
   "chapter":         1,
   "verse":           3,
+  "verse_segment":   null,
+  "alt_ref":         null,
+  "acrostic":        null,
+  "text_tradition":  null,
+  "printed_chapter": null,
+  "verse_label":     null,
+  "omitted":         false,
   "text":            "Then God said: Let there be light, and there was light.",
   "text_plain":      "Then God said: Let there be light, and there was light.",
   "score":           0.0913,
@@ -42,7 +49,12 @@ The three sibling search endpoints (`/v3/search/keyword`, `/v3/search/semantic`,
 | `booknum` | int | 0-based index of the book within the version (different versions may order books differently; see [[Book Numbering]]). |
 | `univbooknum` | string | Catholic-canon universal book number (1-73), as a string. |
 | `chapter` | int | Chapter number. |
-| `verse` | int | Verse number. Always an integer; sub-verse labels are not currently surfaced on search results (see [[Lettered Sub-Verses]]). |
+| `verse` | int | Verse number. Always an integer; the letter of a lettered verse is in `verse_segment` (see [[Lettered Sub-Verses]]). |
+| `verse_segment` | string \| null | The printed letter(s) of a lettered verse (`a` for 2:4a). Null for an unlettered verse. |
+| `alt_ref` | string \| null | The verse's position in another numbering scheme, where the edition records one (CEI 2008's `(9,22)`, DRB/VGCL's Vulgate position `11:2` in Greek Esther). |
+| `acrostic` | string \| null | The Hebrew letter an acrostic verse falls under, in the edition's spelling. |
+| `text_tradition` | string \| null | `HEBREW` / `GREEK` where the edition prints both texts (Esther); null elsewhere. |
+| `printed_chapter`, `verse_label`, `omitted` | | Where and how the edition prints the row (see [[Database Schema#verse-identity-in-postgresql-since-migration-046]]). Omitted verses are never returned by search. |
 | `text` | string | The verse text as the edition formats it: may contain newlines and layout tags (`<pof>`, `<po>`, `<sm>`, `<i>`, …; NABRE and LUZZI). Use this for rendering. |
 | `text_plain` | string | The same text with the layout tags removed and whitespace collapsed (see [[Database Schema#postgresql-only-columns]]). This is the text that keyword search matched. The embeddings were computed from it too, except that psalm superscriptions are left out. |
 | `score` | float \| null | Relevance signal. Per-endpoint semantics below. |
@@ -96,7 +108,7 @@ A few internal fields are deliberately omitted from every search response:
 
 | Field | Why it's hidden |
 |---|---|
-| `verseID` | Internal SERIAL primary key; surfacing it would commit the API to that column. `canonical_order` exposes the same ordering information without leaking the database key. |
+| `sort_order` | Internal primary key (reading order; `verseID` before migration `046`); surfacing it would commit the API to that column. `canonical_order` exposes the same ordering information without leaking the database key. |
 | `embedding` | Per-verse 384-dim float vector. Large; not useful to clients. |
 | `text_hash`, `embedded_text_hash` | Internal staleness-tracking columns for the embedding pipeline. |
 

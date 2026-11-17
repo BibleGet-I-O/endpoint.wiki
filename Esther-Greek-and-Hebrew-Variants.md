@@ -1,6 +1,6 @@
 # Esther Greek and Hebrew Variants
 
-The Book of Esther is the most structurally complex book in the BibleGet schema. It is the **only book across all editions** that uses the `verseorigin` column to distinguish between Greek (Septuagint) and Hebrew (Masoretic) textual traditions.
+The Book of Esther is the most structurally complex book in the BibleGet schema. It is the **only book across all editions** that uses the `text_tradition` column (`'GREEK'` / `'HEBREW'`) to distinguish between Greek (Septuagint) and Hebrew (Masoretic) textual traditions. The column was `verseorigin` before migration `046` and still is on the v3 API, whose quote parameter is likewise `preferorigin`; on v4 the parameter is `text_tradition` (default `GREEK`).
 
 ## Background
 
@@ -8,9 +8,9 @@ The Hebrew Book of Esther has 10 chapters. The Greek Septuagint includes substan
 
 ## The Three Patterns
 
-### 1. Parallel Pattern (CEI2008, NABRE, NVBSE)
+### 1. Parallel Pattern (CEI2008, NABRE, NVBSE, BLPD)
 
-These editions present Greek and Hebrew as **two parallel versions of the same 10 chapters**. Each chapter exists twice: once with `verseorigin = 'HEBREW'` and once with `verseorigin = 'GREEK'`.
+These editions present Greek and Hebrew as **two parallel versions of the same 10 chapters**. Each chapter exists twice: once with `text_tradition = 'HEBREW'` and once with `text_tradition = 'GREEK'`. BLPD has followed this pattern since migration `039` added its Greek text.
 
 ```
 Chapter 1, HEBREW:  v1, v2, v3, ... v22       (base Hebrew text)
@@ -19,19 +19,21 @@ Chapter 1, GREEK:   v1(1a, 1b, ..., 1r),      (Greek additions before ch 1)
 ```
 
 The Greek chapters include:
-- **Lettered sub-verses** (e.g., `verseequiv = '1a'` through `'1r'`) -- the Septuagint additions
-- **Base verses** (e.g., `verseequiv = NULL` or `''`, `verse = 1` through `22`) -- the Greek version of the standard text
+- **Lettered sub-verses** (e.g., `verse = 1`, `verse_segment = 'a'` through `'r'`, printed 1a-1r) -- the Septuagint additions
+- **Base verses** (`verse_segment = NULL`, `verse = 1` through `22`) -- the Greek version of the standard text
 
 The **index table** reports 20 chapters: 10 HEBREW followed by 10 GREEK.
 
 CEI 2008's Greek text carries the signs `⌈ ⌉` and `⊥`, which mark where the Nova Vulgata differs from the Greek text translated; see [CEI 2008's variant signs](Bible-Editions#cei-2008s-variant-signs).
 
-**Cross-references (`versedescr`):**
-| Edition | Format | Example |
+**Printed labels and cross-references** (before migration `046`, both in `versedescr`):
+| Edition | Column | Example |
 |---------|--------|---------|
-| CEI2008 | Empty | -- |
-| NABRE | Lettered sections | `A:1`, `A:17`, `B:1`, `C:1` |
-| NVBSE | Empty | -- |
+| CEI2008 | -- | -- |
+| NABRE | `verse_label`: NABRE prints the additions as lettered sections | `A:1`, `A:17`, `B:1`, `C:1` … `F:11` |
+| NVBSE, BLPD | -- | -- |
+
+NABRE's rows also carry the lettered identity (`verse_segment`) of the other editions: E:21 is 8:12v, for instance. Migration `047` corrected two NABRE slips: E:21 had been stored in chapter 9 (between 8:12u and 8:12x, so a Greek quote of Est 8:12 missed it), and 10:3e had been labelled F:4, the label of 10:3d (it is F:5).
 
 ### 2. Supplementary Pattern (VGCL, DRB)
 
@@ -55,29 +57,31 @@ Chapter 16, GREEK:   v1, v2, ... v24     (The royal decree)
 
 The **index table** reports 16 chapters.
 
-**Cross-references (`versedescr`):** The lettered sub-verses in chapters 1-10 carry `versedescr` values that reference the corresponding chapter:verse in the supplementary chapters (e.g., `11:2`, `12:1`, `16:24`).
+**Cross-references (`alt_ref`; `versedescr` before migration `046`, and on v3):** The lettered sub-verses in chapters 1-10 carry `alt_ref` values that reference the corresponding chapter:verse in the supplementary chapters (e.g., `11:2`, `12:1`, `16:24`).
 
-### 3. Hebrew-Only Pattern (BLPD, LUZZI)
+Two import slips were corrected by migration `046`: VGCL had stored the Greek 1:1n-1:1r (A:13-17, Vulgate 12:2-6) at verses 1:2-1:6, which are the Greek text's own verses; they are now at 1:1 as in every other edition. DRB had labelled its 4:8 additions (Vulgate 15:2-3) `13a`/`13b`; they are now `8a`/`8b`, as in VGCL.
 
-These editions store only the Hebrew base text (or have not yet had Greek additions imported):
+### 3. Hebrew-Only Pattern (LUZZI)
+
+These editions store only the Hebrew base text. (BLPD was in this group until migration `039` added its Greek text.)
 
 ```
-Chapter 1:  v1, v2, ... v22    (verseorigin = 'HEBREW' or NULL)
+Chapter 1:  v1, v2, ... v22    (text_tradition = NULL)
 ...
 Chapter 10: v1, v2, v3
 ```
 
-The **index table** reports 10 chapters. No `verseorigin` distinction in the data.
+The **index table** reports 10 chapters. No `text_tradition` distinction in the data.
 
 ## Cross-Reference Mapping
 
 The Greek additions in chapters 11-16 (supplementary pattern) correspond to the lettered sub-verses in chapters 1-10:
 
-| Inline Location | verseequiv | versedescr | Supplementary Chapter | Content |
+| Inline Location | Lettered verses (`verse` + `verse_segment`) | `alt_ref` (VGCL/DRB) | Supplementary Chapter | Content |
 |----------------|------------|------------|----------------------|---------|
 | Ch 1, v1 | 1a - 1r | 11:2 - 12:6 | Ch 11-12 | Mordecai's dream and the conspiracy |
 | Ch 3, v13 | 13a - 13g | 13:1 - 13:7 | Ch 13:1-7 | Text of Haman's edict |
-| Ch 4, v8 | 13a - 13b | 15:2 - 15:3 | Ch 15:1-3 | Introduction to Esther's audience |
+| Ch 4, v8 | 8a - 8b | 15:2 - 15:3 | Ch 15:1-3 | Introduction to Esther's audience |
 | Ch 4, v17 | 17a - 17ff | 13:8 - 14:19 | Ch 13:8-18, Ch 14 | Prayers of Mordecai and Esther |
 | Ch 5, v1 | 1a - 1k | 15:5 - 15:14 | Ch 15:4-19 | Esther before the king (expanded) |
 | Ch 5, v2 | 2a - 2d | 15:16 - 15:19 | Ch 15:16-19 | King's response (expanded) |
@@ -90,7 +94,7 @@ The Greek additions in chapters 11-16 (supplementary pattern) correspond to the 
 
 When comparing the same Esther passage across editions:
 
-1. **Hebrew base text** aligns directly: `(book=19, chapter=N, verse=V, verseorigin='HEBREW')` is comparable across all editions for chapters 1-10.
+1. **Hebrew base text** aligns directly: `(book=19, chapter=N, verse=V, text_tradition='HEBREW')` is comparable across all editions for chapters 1-10.
 
 2. **Greek additions** require mapping between the two storage patterns:
    - Parallel editions (CEI2008, NABRE): Greek additions are lettered sub-verses within chapters 1-10
@@ -101,7 +105,7 @@ When comparing the same Esther passage across editions:
 ## Impact on Client Applications
 
 Clients requesting Esther text should:
-- Specify whether they want HEBREW, GREEK, or both via the API
+- Specify whether they want HEBREW or GREEK via the API (`text_tradition` parameter on v4, `preferorigin` on v3; default GREEK)
 - Be prepared for different chapter counts depending on the edition
-- Use `verseequiv` for display when present
-- Understand that `versedescr` provides the cross-reference to the supplementary chapter numbering (VGCL/DRB tradition)
+- Display `verse_label` when present (NABRE's `A:1` …), else `verse` followed by `verse_segment` (`1a`); v3 gives `verseequiv` (`'1a'`), and NABRE's labels in `versedescr`
+- Understand that `alt_ref` (v3: `versedescr`) provides the cross-reference to the supplementary chapter numbering (VGCL/DRB tradition)

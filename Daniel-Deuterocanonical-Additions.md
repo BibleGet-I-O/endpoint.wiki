@@ -1,6 +1,6 @@
 # Daniel: Deuterocanonical Additions
 
-The Book of Daniel presents a significant cross-edition alignment challenge. Unlike Esther (which uses `verseorigin` to distinguish textual traditions), Daniel's deuterocanonical additions are stored as **unified text** with no variant tracking -- yet the verse numbering diverges dramatically between Catholic and Protestant editions, and even among Catholic editions themselves.
+The Book of Daniel presents a significant cross-edition alignment challenge. Unlike Esther (which uses `text_tradition`, `verseorigin` before migration `046`, to distinguish textual traditions), Daniel's deuterocanonical additions are stored as **unified text** with no variant tracking -- yet the verse numbering diverges dramatically between Catholic and Protestant editions, and even among Catholic editions themselves.
 
 ## Overview
 
@@ -12,7 +12,7 @@ The Hebrew/Aramaic Book of Daniel has 12 chapters. The Greek Septuagint adds thr
 | Susanna | **Chapter 13** | 64-65 verses |
 | Bel and the Dragon | **Chapter 14** | 42 verses |
 
-These additions are present in all Catholic editions and absent from Protestant editions. No edition uses `verseorigin` for Daniel -- the additions are simply part of the canonical text.
+These additions are present in all Catholic editions and absent from Protestant editions. No edition uses `text_tradition` for Daniel -- the additions are simply part of the canonical text.
 
 ## Chapter 3: The Major Alignment Problem
 
@@ -103,29 +103,29 @@ Even among Catholic editions, verse divisions differ in three places:
 
 ## How Each Edition Handles the Cross-Reference
 
-### BLPD: Explicit `verseequiv` Mapping
+### BLPD, NVBSE: Explicit `alt_ref` Mapping
 
-BLPD and, since migration `041`, NVBSE (whose text used to begin with the number) use `verseequiv` to cross-reference the Hebrew/Protestant verse numbers within the Catholic 100-verse chapter 3:
+BLPD and, since migration `041`, NVBSE (whose text used to begin with the number) cross-reference the Hebrew/Protestant verse numbers within the Catholic 100-verse chapter 3 in `alt_ref` (in `verseequiv` before migration `046`, and still on v3):
 
 ```
-verse=91,  verseequiv='24'   →  Protestant v24
-verse=92,  verseequiv='25'   →  Protestant v25
+verse=91,  alt_ref='24'   →  Protestant v24
+verse=92,  alt_ref='25'   →  Protestant v25
 ...
-verse=100, verseequiv='33'   →  Protestant v33
+verse=100, alt_ref='33'   →  Protestant v33
 ```
 
-This makes BLPD the most explicit about the alignment. Verses 1-90 have empty `verseequiv` (no Protestant equivalent for the deuterocanonical portion).
+This makes BLPD and NVBSE the most explicit about the alignment. Verses 1-90 have no `alt_ref` (no Protestant equivalent for the deuterocanonical portion).
 
-### NVBSE: Embedded Protestant Numbers in Text
+### NVBSE: Embedded Protestant Numbers in Text (fixed by migration `041`)
 
-The Nova Vulgata embeds the Protestant verse numbers directly in the verse text content rather than using `verseequiv`:
+Until migration `041`, the Nova Vulgata embedded the Protestant verse numbers directly in the verse text content rather than using `verseequiv`:
 
 ```
 verse=91:  text="24 Tunc Nabuchodonosor rex obstupuit..."
 verse=92:  text="25 Respondit et ait..."
 ```
 
-This is a data quality issue -- the Protestant verse numbers should ideally be in `verseequiv`, not embedded in the text.
+This was a data quality issue: `041` moved the numbers out of the text into `verseequiv`, and `046` moved them to `alt_ref`.
 
 ### CEI2008, NABRE, VGCL, DRB: No Cross-Reference
 
@@ -147,11 +147,11 @@ The NABRE shows the same verse gap pattern as chapter 13.
 
 The Vulgate tradition (VGCL, DRB) starts chapter 14 differently from modern translations. The opening verse about King Astyages is absent; the chapter begins with "And Daniel was the king's guest" rather than the modern critical text's historical introduction.
 
-## Why `verseorigin` Is Not Used
+## Why `text_tradition` Is Not Used
 
 Unlike Esther, where the Greek and Hebrew texts are genuinely different versions of the same narrative, Daniel's deuterocanonical additions are **insertions** -- new material that doesn't replace or parallel existing Hebrew text. There is no "Hebrew version of the Prayer of Azariah" to compare against. The additions either exist (Catholic) or don't (Protestant).
 
-This is why the `verseorigin` column is `NULL` for Daniel in every edition. The distinction is handled at the **edition level** (Catholic editions include the material; Protestant editions don't) rather than at the verse level.
+This is why the `text_tradition` column (v3: `verseorigin`) is `NULL` for Daniel in every edition. The distinction is handled at the **edition level** (Catholic editions include the material; Protestant editions don't) rather than at the verse level.
 
 ## Alignment Strategy
 
@@ -171,9 +171,9 @@ When aligning Daniel across editions:
 
 ## Recommendations
 
-1. **Adopt the BLPD approach**: All editions should populate `verseequiv` for Daniel ch3 v91-100 with the corresponding Protestant verse numbers (24-33). This makes the cross-reference explicit and queryable.
+1. **Adopt the BLPD approach**: All editions should populate `alt_ref` for Daniel ch3 v91-100 with the corresponding Protestant verse numbers (24-33). This makes the cross-reference explicit and queryable.
 
-2. **Fix NVBSE**: Extract the embedded Protestant verse numbers from the text content into the `verseequiv` column.
+2. ~~**Fix NVBSE**: Extract the embedded Protestant verse numbers from the text content into the `verseequiv` column.~~ Done by migration `041` (now `alt_ref`).
 
 3. **Document the ch3/4 boundary shift**: Client applications need to know that Protestant Daniel 4:1-3 corresponds to Catholic Daniel 3:98-100.
 

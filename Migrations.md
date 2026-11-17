@@ -1,6 +1,6 @@
 # Migrations
 
-The numbered SQL files in `migrations/` of the endpoint repository change the PostgreSQL database (`bibleget_dev`) served by the v4 codebase. This page explains how they are applied and summarizes migrations `019`-`030`. Earlier migrations are described on the pages that document their effects (mainly [[Known Data Issues]] and [[Database Schema]]).
+The numbered SQL files in `migrations/` of the endpoint repository change the PostgreSQL database (`bibleget_dev`) served by the v4 codebase. This page explains how they are applied and summarizes migrations `019`-`047`. Earlier migrations are described on the pages that document their effects (mainly [[Known Data Issues]] and [[Database Schema]]).
 
 The migrations are PostgreSQL SQL and do not run on the legacy v3 MariaDB database. Their data repairs were ported to it separately, by building a copy of each edition table from the repaired PostgreSQL table and swapping it in with one `RENAME TABLE` (the previous table is kept as `<T>_pre_YYYYMMDD`):
 
@@ -34,7 +34,7 @@ Gaps in the numbering:
 
 Every migration from `019` on can be run twice. The data migrations are generated, and every statement is guarded:
 
-- **Rows are found by identity.** An `UPDATE` is keyed on `"verseID"` or on the `bcv` identity (`book, chapter, verse, verseequiv, verseorigin`). It is also guarded on the row's current `text` or `text_plain`, so once the migration has been applied nothing matches.
+- **Rows are found by identity.** An `UPDATE` is keyed on `"verseID"` or on the `bcv` identity (`book, chapter, verse, verseequiv, verseorigin`); since `046` these are `sort_order` and the `<T>_identity` key (`book, chapter, verse, verse_segment, text_tradition, printed_chapter`). It is also guarded on the row's current `text` or `text_plain`, so once the migration has been applied nothing matches.
 - **Wording is checked.** Formatting-only migrations (`020`, `023`) also require `bibleget_plain_text(new text)` to equal the current plain text, so they cannot change the wording.
 - **Structural migrations check row counts.** `025`, `027` and `028` check the expected row counts and raise an exception (or skip with a `NOTICE`) when the data is not what they were generated from.
 
@@ -48,9 +48,11 @@ Only `embedding_labse`, the default column, tracks `text_hash`. A row is stale w
 2. Run `scripts/compute_embeddings.py`, which fills LaBSE for the stale rows.
 3. Run `scripts/compute_embeddings.py --column embedding`, which fills MiniLM for the rows nulled in step 1.
 
-Migrations that need this step are marked "yes" in the table below. The others change only layout, headings, `verseID` or constraints, and they carry embeddings and hashes over unchanged.
+Migrations that need this step are marked "yes" in the table below. The others change only layout, headings, `verseID` (`sort_order`), verse-identity columns or constraints, and they carry embeddings and hashes over unchanged.
 
-## Overview: 019-045
+## Overview: 019-047
+
+Entries for migrations before `046` use the column names of their time (`verseequiv`, `versedescr`, `verseorigin`, `verseID`), which `046` replaced; see [046](#046-verse-identity-columns).
 
 | # | File | Editions | What it does | Re-embed | PR |
 |---|------|----------|--------------|----------|----|
@@ -81,6 +83,8 @@ Migrations that need this step are marked "yes" in the table below. The others c
 | `043` | `043-keyword-search-unaccent.sql` | all | `unaccent` and `bibleget_<cfg>` text search configurations; `*_text_plain_fts` rebuilt on them (keyword search ignores accents and ligatures, #196) | no | #199 |
 | `044` | `044-placement-columns.sql` | all | `printed_chapter`, `verse_label`, `omitted` on every edition table | no | (step 2 PR) |
 | `045` | `045-placement-data.sql` (+ private data half for BLPD) | NABRE, CEI2008, LUZZI, BLPD | NABRE's four rows at their identity with placement; omitted verses normalized (CEI2008 16, NABRE 17, LUZZI 16, BLPD 2 new rows) | omitted rows lose theirs; a few changed rows | (step 2 PR) |
+| `046` | `046-verse-identity-columns.sql` | all (+ `biblebooks_codes`, function) | `verseequiv`/`versedescr` sorted into `verse_segment`, `alt_ref`, `acrostic`, `verse_label`; `verseorigin` → `text_tradition`, `"verseID"` → `sort_order`; `<T>_identity` key; `biblebooks_codes`; VGCL/DRB Esther slips (#184) | no | [#202](https://github.com/BibleGet-I-O/endpoint/pull/202) |
+| `047` | `047-nabre-esther-slips.sql` | NABRE | Greek Esther E:21 moved to 8:12v; 10:3e relabelled F:5 | no | [#203](https://github.com/BibleGet-I-O/endpoint/pull/203) |
 
 Dependencies beyond plain numeric order: `020` needs `015`; `025` needs `023` and `024`; `026` keys its rows on identity because `025` renumbers `verseID`; `027` and `028` need `024`; `029` needs `028`.
 
@@ -235,3 +239,31 @@ Reviewing [#185](https://github.com/BibleGet-I-O/endpoint/issues/185)'s remainin
 ## 044/045: placement columns and omitted verses
 
 Step 2 of the plan in [[Design Verse Rendering Modes]]. `044` adds `printed_chapter`, `verse_label` and `omitted` to every edition table (idempotent; CI and docker-compose apply it to the test database). `045` moves NABRE's Wis 12:1 and the first part of Job 10:1 to their identity (12:1 and 10:1) with where NABRE prints them recorded, labels the rest of Job 10:1 `''` and John 7:53 as printed under chapter 8, and turns the omitted-verse placeholders into rows with empty text and `omitted = true` (see [[Known Data Issues]]). Rows are selected by key and guarded by `md5(text)` or the placeholder pattern; the counts are checked. BLPD's two new rows (1 Kgs 15:6, 15:32) come from the private BLPD-vatican archive (`migrations/045-blpd-omitted-verses.sql`, applied first; `045` checks its md5). On staging the three files ran in one transaction in about six minutes (the BLPD verseID shift). The legacy v3 MariaDB gets only the text cleanup of the placeholders (no schema change).
+
+## 046: verse-identity columns
+
+[#184](https://github.com/BibleGet-I-O/endpoint/issues/184). `verseequiv`, `versedescr` and `verseorigin` each held two or three kinds of value (a survey of staging, 2026-11-16). On every edition table in `versions_available`, `046` sorts each value by its shape into a column named for what it holds, counting every move and raising on any value no rule claims:
+
+| Old value | New column |
+|---|---|
+| `verseequiv` `'4a'`, `'17aa'` | `verse_segment` `'a'`, `'aa'` (the printed letter only; its number must equal `verse`) |
+| `verseequiv` `'(9,22)'` (CEI2008 Psalms), bare numbers (Dan 3:91-100 in NVBSE and BLPD, NABRE Sir 41:15) | `alt_ref` |
+| `versedescr` `'11:2'` (DRB, VGCL Greek Esther: the Vulgate position) | `alt_ref` |
+| `versedescr` `'A:1'` … (NABRE Esther) | `verse_label` |
+| `versedescr` letter names (`Alef`, BLPD's `[Alef] `) | `acrostic` (brackets and spaces stripped) |
+| a heading that is only a letter name in the edition's spelling (LUZZI Ps 119, NABRE Ps 37 and 119, VGCL Ps 118 and Lam 1-4; CEI2008, BLPD) | `acrostic` as well; the heading stays. Counted per chapter (22; 66 for Lam 3; VGCL Lam 1 has 21) |
+| `''` | `NULL` (an import leftover) |
+| `verseorigin` | `text_tradition` (added, all `NULL`, to LUZZI and DIVCOM) |
+| `"verseID"` | `sort_order` (still the primary key) |
+
+Dropped: NABRE's `versedescr` `12:1` (Wis 12:1) and `10:1a` (Job 10:1), duplicates of `verse_label`; CEI2008's `[16]` on Mk 7:16 (an omitted verse since `045`) and `Ain` on Ps 10:9 and 37:29 (copies of the letter printed mid-verse in 10:8 and 37:28); BLPD's `[He] ` on Ps 119:32, one verse before its stanza and heading at 119:33.
+
+First it corrects two Greek Esther import slips that the guards caught: VGCL's A:13-17 (`1n`-`1r`, Vulgate 12:2-6), stored at 1:2-1:6, move to 1:1; DRB's 4:8 additions (Vulgate 15:2-3), labelled `13a`/`13b`, become `8a`/`8b` (see [[Known Data Issues]]).
+
+Then: `verseequiv` and `versedescr` are dropped; `<T>_text_tradition_check` replaces the `verseorigin` check, and `verse_segment`, `alt_ref`, `acrostic` get `CHECK (col <> '')`; the unique index `<T>_identity` on `(book, chapter, verse, verse_segment, text_tradition, printed_chapter)` `NULLS NOT DISTINCT` replaces `<T>_bcv` (a unique index rather than a constraint, because `bibleget_rebuild_in_order()` recreates indexes); `bibleget_rebuild_in_order()` is recreated on `sort_order`; and the new table `biblebooks_codes` gets the USFM and OSIS code of the 73 books (see [[Database Schema]]).
+
+Nothing printed changes: an md5 digest of (order, book, chapter, verse, text, headings, `title_position`) per table is compared before and after, so embeddings stay fresh. One transaction; a table without `"verseID"` is skipped, so it can be run twice. Code and migration ship together: the API's responses carry `verse_segment`, `alt_ref`, `acrostic`, `text_tradition`, and the quote parameter `preferorigin` is `text_tradition` on v4. The v3 MariaDB tables are unchanged (they keep the old columns, and v3 keeps `preferorigin`).
+
+## 047: NABRE Esther slips
+
+Two import slips in NABRE's Greek Esther, shown by the versification snapshot regenerated after `046` (which put NABRE's printed labels in `verse_label`): Addition E:21 (8:12v) was stored in chapter 9, between 8:12u and 8:12x, so a Greek quote of Est 8:12 missed it and one of 9:12 returned it; and 10:3e was labelled F:4, the label of 10:3d. `047` moves E:21 to 8:12v and relabels 10:3e F:5. Rows are found by key and label and each result is checked; no text or reading order changes; idempotent. Snapshots updated.

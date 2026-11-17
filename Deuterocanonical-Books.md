@@ -60,6 +60,6 @@ Daniel's extra material in Catholic editions is stored as part of the unified ch
 | Susanna | Chapter 13 | Entire chapter absent in Protestant editions |
 | Bel and the Dragon | Chapter 14 | Entire chapter absent in Protestant editions |
 
-No `verseorigin` distinction is used -- the additions are simply part of the text. This differs from Esther, where Greek additions are explicitly tagged.
+No `text_tradition` (formerly `verseorigin`) distinction is used -- the additions are simply part of the text. This differs from Esther, where Greek additions are explicitly tagged.
 
 See [[Daniel Deuterocanonical Additions]] for the full verse mapping, cross-edition differences, and alignment strategy.

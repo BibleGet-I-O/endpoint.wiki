@@ -63,9 +63,9 @@ In the LXX, the oracles are inserted after 25:13 and numbered as chapters 25:14 
 
 ### No Variant Tracking
 
-Currently, **no edition in the BibleGet database uses `verseorigin`, `verseequiv`, or `versedescr` for Jeremiah**. All editions store Jeremiah as a single unified text following the MT tradition.
+Currently, **no edition in the BibleGet database uses `text_tradition`, `verse_segment` or `alt_ref` for Jeremiah** (`verseorigin`, `verseequiv`, `versedescr` before migration `046`). All editions store Jeremiah as a single unified text following the MT tradition.
 
-This is in contrast to Esther, where Greek/Hebrew variants are explicitly tracked, and Daniel, where at least BLPD uses `verseequiv` to cross-reference Protestant verse numbers.
+This is in contrast to Esther, where Greek/Hebrew variants are explicitly tracked, and Daniel, where BLPD and NVBSE use `alt_ref` to cross-reference Protestant verse numbers.
 
 ### Versification Differences Between Editions
 
@@ -99,29 +99,29 @@ If an LXX-based Jeremiah edition were added to the BibleGet database, the follow
 
 ### 1. Chapter Renumbering
 
-The LXX places the "Oracles against the Nations" after 25:13, which shifts all subsequent chapter numbers. A mapping table or `versedescr` cross-reference system would be needed to align LXX chapters with MT chapters.
+The LXX places the "Oracles against the Nations" after 25:13, which shifts all subsequent chapter numbers. A mapping table or `alt_ref` cross-reference system would be needed to align LXX chapters with MT chapters.
 
 ### 2. Missing Passages
 
-The `verseorigin` column could potentially be used to mark MT-exclusive passages (33:14-26, 39:4-13, 51:44b-49a, etc.), but this would be a different use case than Esther, where `verseorigin` distinguishes two parallel texts. In Jeremiah, the LXX simply omits material -- there is no "Greek version" of 33:14-26 to store.
+The `text_tradition` column could potentially be used to mark MT-exclusive passages (33:14-26, 39:4-13, 51:44b-49a, etc.), but this would be a different use case than Esther, where `text_tradition` distinguishes two parallel texts. In Jeremiah, the LXX simply omits material -- there is no "Greek version" of 33:14-26 to store.
 
 Possible approaches:
-- Mark MT-exclusive verses with `verseorigin = 'HEBREW'` and leave `verseorigin = NULL` for verses common to both traditions
+- Mark MT-exclusive verses with `text_tradition = 'HEBREW'` and leave `text_tradition = NULL` for verses common to both traditions
 - Store the LXX text as a separate edition entirely, with its own chapter/verse numbering
-- Use `versedescr` to cross-reference between MT and LXX chapter:verse numbers
+- Use `alt_ref` to cross-reference between MT and LXX chapter:verse numbers
 
 ### 3. The "Plus" and "Minus" Problem
 
-Beyond whole-passage omissions, the LXX has hundreds of smaller differences scattered throughout the text -- individual phrases, sentences, or clauses that are present in one tradition but not the other. These cannot be tracked at the verse level with the current schema. A verse-level `verseorigin` flag would be too coarse; the differences are often sub-verse.
+Beyond whole-passage omissions, the LXX has hundreds of smaller differences scattered throughout the text -- individual phrases, sentences, or clauses that are present in one tradition but not the other. These cannot be tracked at the verse level with the current schema. A verse-level `text_tradition` flag would be too coarse; the differences are often sub-verse.
 
 ### 4. Recommended Approach
 
 Given the scale of divergence, the most practical approach for future LXX Jeremiah support is likely:
 
 1. **Store LXX Jeremiah as a separate edition** with its own acronym (e.g., `JER_LXX`) and its own chapter/verse numbering
-2. **Use `versedescr`** in the LXX edition to cross-reference the corresponding MT chapter:verse where alignment exists
+2. **Use `alt_ref`** in the LXX edition to cross-reference the corresponding MT chapter:verse where alignment exists
 3. **Document the chapter mapping** so client applications can display parallel MT/LXX texts
-4. **Do not attempt** to merge MT and LXX into a single table with `verseorigin`, as the structural differences are too fundamental (unlike Esther, where the two traditions share the same narrative framework)
+4. **Do not attempt** to merge MT and LXX into a single table with `text_tradition`, as the structural differences are too fundamental (unlike Esther, where the two traditions share the same narrative framework)
 
 ## Summary Table
 
@@ -129,7 +129,7 @@ Given the scale of divergence, the most practical approach for future LXX Jeremi
 |--------|--------------|-------------|
 | Editions using MT | All 7 (+ DRB_new) | Continue as-is |
 | Editions using LXX | None | Potential future addition |
-| `verseorigin` usage | None for Jeremiah | Not recommended (too coarse) |
-| `verseequiv` usage | None for Jeremiah | Not applicable |
+| `text_tradition` usage | None for Jeremiah | Not recommended (too coarse) |
+| `verse_segment` usage | None for Jeremiah | Not applicable |
 | Chapter/verse alignment | Trivial (all MT) | Major challenge if LXX added |
 | Oracles reordering | Not an issue (all at ch 46-51) | Would require chapter mapping table |

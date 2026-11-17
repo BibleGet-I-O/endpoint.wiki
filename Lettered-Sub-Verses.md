@@ -1,19 +1,20 @@
 # Lettered Sub-Verses
 
-Some verses in certain Bible editions are subdivided into lettered parts (e.g., verse 1a, 1b, 1c). These subdivisions are stored in the `verseequiv` column and are distinct from the integer `verse` column used for ordering.
+Some verses in certain Bible editions are subdivided into lettered parts (e.g., verse 1a, 1b, 1c). The letter is stored in the `verse_segment` column, apart from the integer `verse` column used for ordering: 1a is `verse = 1, verse_segment = 'a'`. Before migration `046` the whole label was in `verseequiv` (`'1a'`), as it still is in the legacy v3 MariaDB tables.
 
 ## How Sub-Verses Work
 
 ```
-verse = 1,  verseequiv = NULL   →  display as "verse 1"      (base verse)
-verse = 1,  verseequiv = '1a'   →  display as "verse 1a"     (sub-verse)
-verse = 1,  verseequiv = '1b'   →  display as "verse 1b"     (sub-verse)
-verse = 3,  verseequiv = NULL   →  display as "verse 3"      (next base verse)
+verse = 1,  verse_segment = NULL  →  display as "verse 1"      (base verse)
+verse = 1,  verse_segment = 'a'   →  display as "verse 1a"     (sub-verse)
+verse = 1,  verse_segment = 'b'   →  display as "verse 1b"     (sub-verse)
+verse = 3,  verse_segment = NULL  →  display as "verse 3"      (next base verse)
 ```
 
 - `verse` (INT) is used for **ordering** -- sub-verses share their parent's verse number
-- `verseequiv` (VARCHAR) is used for **display** -- clients should show this label when present
-- Sub-verses are part of the `bcv` unique key, so `(book, chapter, verse=1, verseequiv='1a')` is a distinct row
+- `verse_segment` (VARCHAR) is used for **display** -- clients should show `verse` followed by it when present (an edition's own `verse_label`, such as NABRE's `A:1` in Esther, takes precedence)
+- `verse_segment` holds only the printed letter(s), `a` … `ff`; it never holds a number (a number in another numbering scheme is in `alt_ref`)
+- Sub-verses are part of the `<T>_identity` unique key, so `(book, chapter, verse=1, verse_segment='a')` is a distinct row
 
 ## Lettering Conventions
 
@@ -40,7 +41,7 @@ This is by far the most common use of sub-verses. See [[Esther Greek and Hebrew 
 | CEI2008 | Chapters 1-10 GREEK: lettered additions (1a-1r, 13a-13g, 17a-17ff, etc.) |
 | NABRE | Same pattern as CEI2008 |
 | NVBSE | Chapters 1-10 GREEK: fewer additions than CEI2008 (1a-1k for ch1) |
-| VGCL | Chapters 1-10 GREEK: same additions, with `versedescr` cross-references |
+| VGCL | Chapters 1-10 GREEK: same additions, with the Vulgate position in `alt_ref` (`versedescr` before migration `046`) |
 | DRB | Same pattern as VGCL |
 
 ### Non-Esther Sub-Verses
@@ -52,7 +53,7 @@ A few editions have occasional sub-verses in other books:
 | **CEI2008** | Job (22) | 31:40 | 40a/40b (reading order 38, 39, 40a, 35, 36, 37, 40b) |
 | **CEI2008** | Sirach (28) | 28:24, 28:25, 43:17 | 24a/24b, 25a/25b (order 24a, 25b, 24b, 25a); 17a/17b (order 17a, 16, 17b) |
 | **CEI2008** | Isaiah (29) | 10:18 | 18a/18b (order 17, 18a, 19, 18b) |
-| **NABRE** | Job (22) | 33:20, 41:14 | 20a/20b, 14a/14b |
+| **NABRE** | Sirach (28) | 33:20, 41:14 | 20a/20b, 14a/14b (printed order 33:20a, 21, 20b; 41:14b, 15, 14a) |
 | **NVBSE** | 1 Samuel (13) | 4:18 | 18a/18b |
 | **NVBSE** | Ezekiel (33) | 40:42, 40:43 | 42a/42b, 43a/43b |
 | **BLPD** | Judges (11) | 9:17, 11:25 | 17a/17b, 25b |
@@ -71,9 +72,9 @@ Lettered sub-verses are **not counted separately** in the `{VERSION}_idx` table.
 ## Impact on Verse Ordering
 
 When displaying verses, the correct order is determined by:
-1. `verseID` (primary key) -- the definitive reading order. On PostgreSQL every edition table is numbered 1..n in reading order since migrations `025`, `027` and `028` (see [[Migrations]])
-2. Usually, but not always, equivalent: `verse` ASC, then `verseequiv` ASC (with NULL sorting before lettered values)
+1. `sort_order` (primary key; `verseID` before migration `046`, and still on v3) -- the definitive reading order. On PostgreSQL every edition table is numbered 1..n in reading order since migrations `025`, `027` and `028` (see [[Migrations]]). The API does not return it; responses carry `canonical_order`
+2. Usually, but not always, equivalent: `verse` ASC, then `verse_segment` ASC (with NULL sorting before lettered values)
 
-The second rule breaks where an edition prints verses out of numerical order. In CEI2008 Is 10, the reading order is 17, 18a, 19, 18b, and sorting by `verse` would put 18b before 19. The same applies to Sir 28:24-25, Sir 43:16-17 and Job 31:35-40. Sort by `verseID`.
+The second rule breaks where an edition prints verses out of numerical order. In CEI2008 Is 10, the reading order is 17, 18a, 19, 18b, and sorting by `verse` would put 18b before 19. The same applies to Sir 28:24-25, Sir 43:16-17 and Job 31:35-40. Sort by `canonical_order` (`sort_order` in the database).
 
-Client applications should never sort by `verseequiv` alphabetically as a primary sort, since `'10a'` would sort before `'2a'` in string comparison but after it numerically.
+Client applications should never sort by the full label (`'10a'`, as v3's `verseequiv` gives it) alphabetically as a primary sort, since `'10a'` would sort before `'2a'` in string comparison but after it numerically.

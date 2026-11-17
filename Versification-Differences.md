@@ -6,7 +6,7 @@ Psalms ([[Psalms Numbering]]), Esther ([[Esther Greek and Hebrew Variants]]), Da
 
 ## How it's tested
 
-- **Snapshots.** `tests/fixtures/versification/<EDITION>.txt` lists every edition's verse labels in reading order (`"verseID"` order), one line per chapter, with no verse text:
+- **Snapshots.** `tests/fixtures/versification/<EDITION>.txt` lists every edition's verse labels in reading order (`sort_order`, `"verseID"` before migration `046`), one line per chapter as printed, with no verse text:
 
   ```
   1 31: 1-54
@@ -14,7 +14,7 @@ Psalms ([[Psalms Numbering]]), Esther ([[Esther Greek and Hebrew Variants]]), Da
   19 1 GREEK: 1a,1b,…,1r,1-22
   ```
 
-  The line is `book chapter [verseorigin]: labels`; a label is the lettered `verseequiv` (`18a`), or the `chapter:verse` label of a verse printed at the end of the previous chapter (NABRE's `12:1` after Wis 11:26), when there is one, otherwise the verse number. They are written by `scripts/versification_snapshot.py` from the database. **After applying a migration that touches verse rows, run `python3 scripts/versification_snapshot.py --check`** (with the `DB_*` variables): it prints a diff and exits 1 if any edition's structure changed. If the change is intended, run it without `--check` and commit the new snapshots; the diff shows exactly which verses moved.
+  The line is `book chapter [text_tradition]: labels`, grouped by the chapter a row is printed under (`printed_chapter` when set); a label is the row's `verse_label` when the edition prints one (NABRE's `12:1` after Wis 11:26, Esther's `A:1`; `·` for a part printed without a number), else the verse number with its letter (`verse_segment`: `18a`), else the verse number. `alt_ref` is ignored. They are written by `scripts/versification_snapshot.py` from the database. **After applying a migration that touches verse rows, run `python3 scripts/versification_snapshot.py --check`** (with the `DB_*` variables): it prints a diff and exits 1 if any edition's structure changed. If the change is intended, run it without `--check` and commit the new snapshots; the diff shows exactly which verses moved.
 - **Cases.** `tests/fixtures/versification/cases.json` holds the cases below: for each, the expected labels of the chapters involved in every edition that has them. `tests/Unit/Data/VersificationCasesTest.php` checks them against the snapshots, so it runs in CI without a database. A case whose data is known to be wrong has a `known_issue`, `{"issue": "#185", "wrong": ["NABRE 28 41"]}`, listing exactly the edition/chapter entries that are wrong; the case is then reported as incomplete. Any other mismatch in that case still fails, and so does a listed entry once the data is fixed, until it is removed from `wrong`. Without `--version`, `--check` also fails on a committed snapshot whose edition is no longer in the database.
 
 Keys use the [[Book Numbering]] (book 1-73). To add a case, add an entry to `cases.json` with the labels as they appear in the printed edition, check it against the source, and add a row here.
@@ -27,7 +27,7 @@ A client that maps a reference between editions has to know which side of the bo
 
 ## Verses printed under a label in another chapter
 
-NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 at the end of chapter 9, under those labels. The rows stay where NABRE prints them, with the label in `verseequiv` (`12:1`, `10:1a`). A reference selects them by that label, on every endpoint (quote, keyword, semantic, hybrid, similar), and the results report the verse's own chapter and verse, with `verseequiv` keeping the label:
+NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 at the end of chapter 9, under those labels (and John 7:53 under chapter 8). Since migration `045` the rows are stored at their own identity (12:1, 10:1, 7:53), with `printed_chapter` (11, 9, 8) and `verse_label` (`12:1`, `10:1`, `7:53`) recording where and how NABRE prints them; the rest of Job 10:1, printed unnumbered at the start of chapter 10, is a second 10:1 row with `verse_label = ''`. (Before `045` the rows were stored where printed, with the label in `verseequiv`: `12:1`, `10:1a`.) A reference selects them by their verse number, on every endpoint (quote, keyword, semantic, hybrid, similar), and the results report the verse's own chapter and verse, with `printed_chapter` and `verse_label`:
 
 | Query (NABRE) | Rows, in printed order |
 |---|---|
@@ -35,8 +35,8 @@ NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 a
 | `Wis12:1-5`, `Wis12` | `12:1`, then 2-5 / 2-27 |
 | `Wis11`, `Wis11:26` | up to 26, without `12:1` |
 | `Job9:35` | 9:35 only |
-| `Job10:1` | `10:1a` ("I loathe my life."), then the rest of 10:1 |
-| `Job9:35-10:2` | 9:35, `10:1a`, 10:1, 10:2 |
+| `Job10:1` | the part labelled `10:1` (printed at the end of chapter 9), then the rest of 10:1 |
+| `Job9:35-10:2` | 9:35, `10:1` (first part), 10:1 (rest), 10:2 |
 
 `NABRE_idx` counts these verses in their own chapter (migration `035`). Reproducing the printed page, with `12:1` at the end of Wisdom 11, is the job of a print mode ([[Design Verse Rendering Modes]]). The fixture edition `TEST3` and the live suite (`tests/Live`, run after each staging deploy) test it.
 
@@ -74,8 +74,8 @@ NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 a
 | `zec-1-2` | Zec 2:1-4 (Hebrew) are 1:18-21 (Vulgate/English). | NABRE, CEI2008, NVBSE, BLPD: Zec 1 = 1-17; Zec 2 = 1-17<br>VGCL, DRB, LUZZI: Zec 1 = 1-21; Zec 2 = 1-13 |
 | `3jn-14-15` | 3 Jn 14 (Vulgate) is split into 14 and 15 in most modern editions. | NABRE, CEI2008, NVBSE, BLPD, LUZZI: 3Jn 1 = 1-15<br>VGCL, DRB: 3Jn 1 = 1-14 |
 | `acts-19-40-41` | The end of Acts 19:40 is numbered 19:41 in LUZZI (as in the KJV). | NABRE, CEI2008, NVBSE, BLPD, VGCL, DRB: Acts 19 = 1-40<br>LUZZI: Acts 19 = 1-41 |
-| `nabre-wis-12-1` | NABRE prints Wis 12:1 at the end of chapter 11, after 11:26, and starts chapter 12 at verse 2. The row is stored as printed (chapter 11, verse 26, `verseequiv = '12:1'`); this is deliberate, see [[NABRE Verse Anomaly Audit]]. | NABRE: Wis 11 = 1-26,12:1; Wis 12 = 2-27<br>CEI2008: Wis 11 = 1-26; Wis 12 = 1-27 |
-| `nabre-job-10-1a` | NABRE prints the first words of Job 10:1 ("I loathe my life.") at the end of chapter 9, labelled 10:1; chapter 10 opens with the rest of verse 1, unnumbered. Stored as chapter 9, verse 35, `verseequiv = '10:1a'`, then 10:1. Deliberate. | NABRE: Job 9 = 1-35,10:1a; Job 10 = 1-22<br>CEI2008: Job 9 = 1-35; Job 10 = 1-22 |
+| `nabre-wis-12-1` | NABRE prints Wis 12:1 at the end of chapter 11, after 11:26, and starts chapter 12 at verse 2. Since migration `045` the row is stored as 12:1 with `printed_chapter = 11` and `verse_label = '12:1'` (before, as printed: chapter 11, verse 26, `verseequiv = '12:1'`); snapshots show the printed layout. Deliberate, see [[NABRE Verse Anomaly Audit]]. | NABRE: Wis 11 = 1-26,12:1; Wis 12 = 2-27<br>CEI2008: Wis 11 = 1-26; Wis 12 = 1-27 |
+| `nabre-job-10-1a` | NABRE prints the first words of Job 10:1 ("I loathe my life.") at the end of chapter 9, labelled 10:1; chapter 10 opens with the rest of verse 1, unnumbered. Since migration `045` both rows are 10:1: the first with `printed_chapter = 9` and `verse_label = '10:1'`, the second with `verse_label = ''` (`·` in the snapshot); before, chapter 9, verse 35, `verseequiv = '10:1a'`. Deliberate. | NABRE: Job 9 = 1-35,10:1; Job 10 = ·,2-22<br>CEI2008: Job 9 = 1-35; Job 10 = 1-22 |
 
 ### A different number of chapters
 
@@ -89,7 +89,7 @@ NABRE prints Wis 12:1 at the end of chapter 11 and the first words of Job 10:1 a
 | Case | What happens | Verse labels per edition |
 |---|---|---|
 | `dn-3-additions` | Catholic editions number the Greek additions inside Dn 3 (3:24-90, so 3:1-100 with 3:91-100 = Hebrew 3:24-33); LUZZI has only the Hebrew/Aramaic text, where 3:31-33 are 4:1-3. | NABRE, CEI2008, NVBSE, BLPD, VGCL, DRB: Dn 3 = 1-100; Dn 4 = 1-34<br>LUZZI: Dn 3 = 1-30; Dn 4 = 1-37 |
-| `est-greek-hebrew` | Editions with both texts of Esther store a HEBREW and a GREEK run per chapter; the Greek additions are lettered (1a-1r before 1:1). | NABRE, CEI2008, BLPD: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1l,1m,1n,1o,1p,1q,1r,1-22<br>NVBSE: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1-22 |
+| `est-greek-hebrew` | Editions with both texts of Esther store a HEBREW and a GREEK run per chapter; the Greek additions are lettered (1a-1r before 1:1; NABRE prints them as A:1-A:17, recorded in `verse_label` since migration `046`). | NABRE: Est 1 hebrew = 1-22; Est 1 greek = A:1,A:2,…,A:17,1-22<br>CEI2008, BLPD: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1l,1m,1n,1o,1p,1q,1r,1-22<br>NVBSE: Est 1 hebrew = 1-22; Est 1 greek = 1a,1b,1c,1d,1e,1f,1g,1h,1i,1k,1-22 |
 | `cei-est-8-2-9-30` | CEI 2008 prints Est 8:2 in both the Greek and the Hebrew text, and Hebrew 9:30 (the Greek has no 9:30); restored by migration `038` (until then our rows lacked them and 8:1 GREEK held 8:2's text). | CEI2008: Est 8 hebrew = 1-17; Est 8 greek = 1-12,12a,12b,12c,12d,12e,12f,12g,12h,12i,12k,12l,12m,12n,12o,12p,12q,12r,12s,12t,12u,12v,13-17; Est 9 hebrew = 1-32; Est 9 greek = 1-29,31-32 |
 
 ### Verses printed in parts, in a different order

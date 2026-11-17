@@ -4,6 +4,8 @@ The `NABRE.verse` column is `VARCHAR(5)` in both MariaDB and PostgreSQL, while e
 
 Audit performed: **2026-05-09** (live data on `catholicdigitalcommons.org`, MariaDB).
 
+> **Historical.** This audit and the repairs it records use the column names and storage of 2026-05 (`verseequiv`, `versedescr`, `verseID`), which the legacy v3 MariaDB tables still have. In PostgreSQL, migration `045` moved Wis 12:1 and Job 10:1 to their identity with `printed_chapter` and `verse_label` (see [[Versification Differences]]), and migration `046` replaced the identity columns: the sub-verse letter is `verse_segment` (`'a'`), the reading order `sort_order` (see [[Database Schema]]). The `versedescr` values `12:1` and `10:1a` described below were dropped by `046` as duplicates of `verse_label`.
+
 ## Background
 
 The PHP API (`SqlCompiler::compile()`) emits SQL of the form `… AND verse = 16` — i.e. an integer literal. MariaDB's loose typing silently coerces VARCHAR to INT (which has incidentally made the canonical numeric verses queryable for years). PostgreSQL is strict: the same query against PG raises `operator does not exist: character varying = integer`, which means **NABRE quotes do not work at all on the PG backend**. Migrating `verse` to `INT` is therefore a prerequisite for the PG cutover, not just cosmetic cleanup.
@@ -105,6 +107,8 @@ ALTER TABLE NABRE MODIFY verse INT NOT NULL;
 ```
 
 ## Convention for editorial-vs-canonical placement
+
+> Superseded in PostgreSQL by migration `045` (rows at their identity, placement in `printed_chapter` / `verse_label`); kept as the record of the 2026-05 convention, which v3 still follows.
 
 When an edition keeps the canonical chapter:verse citation but moves the verse (or partial verse) to the end of the previous chapter — as NABRE does for Job 10:1a (placed at end of ch.9) and Wis 12:1 (placed at end of ch.11) — we follow the convention NABRE itself uses in the data:
 

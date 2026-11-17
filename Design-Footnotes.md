@@ -2,6 +2,8 @@
 
 **Status:** Draft / RFC. Not yet implemented.
 
+> Written before migration `046`: `verseID` below is the reading-order primary key, called `sort_order` since then, and the full sub-verse label `verseequiv` (`'16a'`) is now `verse` + `verse_segment` (`'a'`); see [[Database Schema#verse-identity-in-postgresql-since-migration-046]].
+
 This page proposes a data model and API surface for storing and serving footnotes attached to Bible verses. Critical-edition footnotes are central to scholarly and pastoral use of editions like the **NABRE** (which carries an extensive footnote apparatus on translation choices, manuscript variants, cross-references, and editorial decisions like the Wisdom 12:1 / Job 10:1a placements documented on the [[NABRE Verse Anomaly Audit]] page) and the **CEI 2008** (with translator notes and cross-references). Currently, all footnotes are stripped at import time and the printed apparatus is lost.
 
 ## Requirements
@@ -108,18 +110,18 @@ A new optional flag on the `/v3/?query=…` endpoint:
 
 ### Result-row shape
 
-Current shape (unchanged by default):
+Current shape (unchanged by default; abridged):
 
 ```json
 { "book": "Sirach", "chapter": 41, "verse": "16",
-  "verseequiv": "16a", "text": "<poi>judge of disgrace…</poi>" }
+  "verse_segment": "a", "text": "<poi>judge of disgrace…</poi>" }
 ```
 
 With `footnotes=markers`:
 
 ```json
 { "book": "Sirach", "chapter": 41, "verse": "16",
-  "verseequiv": "16a",
+  "verse_segment": "a",
   "text": "<poi>judge of disgrace<sup>a</sup>…</poi>",
   "footnoteMarkers": [
     { "marker": "a", "field": "text", "position": 19, "id": 8421 }
@@ -147,11 +149,11 @@ The marker itself in the rendered text is whatever the printed edition uses. NAB
 
 2. **Cross-reference structure.** "See also Mt 5:3" inside a footnote body — should we parse those into structured objects (so a client can render them as links)? Lean: yes, but as a follow-up; the first iteration ships footnote bodies as opaque text with the existing layout tags.
 
-3. **Editorial-placement footnotes.** The NABRE note that explains why "I loathe my life" is at 9:35 (the existing audit's example) is itself a footnote. After this design lands, that note would attach to **`verseID 15154`** (the bridge row at 9:35 with `verseequiv='10:1a'`), not to a separate location. The bridge row already exists; the footnote slots in alongside.
+3. **Editorial-placement footnotes.** The NABRE note that explains why "I loathe my life" is at 9:35 (the existing audit's example) is itself a footnote. After this design lands, that note would attach to **`verseID 15154`** (the bridge row at 9:35 with `verseequiv='10:1a'`), not to a separate location. The bridge row already exists; the footnote slots in alongside. (Since migration `045` that row is Job 10:1 with `printed_chapter = 9` and `verse_label = '10:1'`.)
 
 4. **Title fields.** NABRE's chapter/section headings live in `title1`/`title2`/`title3`. NABRE prints footnotes on heading text too. The `field` column on `footnote_anchor` covers this: `field IN ('text', 'title1', 'title2', 'title3')`.
 
-5. **Stable IDs.** Source: `(edition, anchor_verseID, marker)` is unique by definition (NABRE never prints two `a` notes on the same verse). That triple makes a stable surrogate; clients can rely on it across rebuilds even if the numeric `id` changes. Caveat: `verseID` itself is **not** stable. Migrations `025`, `027` and `028` renumbered every edition except DIVCOM (see [[Stored Procedures#bibleget_rebuild_in_order]]), so an anchor must either be keyed on the `bcv` identity or be renumbered together with the table. The `verseID 15154` in point 3 predates that renumbering.
+5. **Stable IDs.** Source: `(edition, anchor_verseID, marker)` is unique by definition (NABRE never prints two `a` notes on the same verse). That triple makes a stable surrogate; clients can rely on it across rebuilds even if the numeric `id` changes. Caveat: `verseID` itself is **not** stable. Migrations `025`, `027` and `028` renumbered every edition except DIVCOM (see [[Stored Procedures#bibleget_rebuild_in_order]]), so an anchor must either be keyed on the verse identity (`<T>_identity` since migration `046`, formerly `bcv`) or be renumbered together with the table. The `verseID 15154` in point 3 predates that renumbering.
 
 6. **Footnote ordering.** When a verse has multiple footnotes, the output order should be by `position` (ascending). For multiple footnotes at the same position (rare), tie-break by `marker` (alphabetic).
 

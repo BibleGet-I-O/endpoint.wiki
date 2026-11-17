@@ -6,6 +6,16 @@ Status legend: ✅ resolved · ⚠️ open · 🔍 needs investigation. Last ver
 
 Unless noted otherwise, every issue below was reproduced in **both** backends — the PG migration preserved row counts exactly across all 8 editions but inherited the data quality issues. Migration-specific regressions are called out under "PostgreSQL migration regressions" at the bottom.
 
+**Column names.** Entries written before migration `046` (2026-11-17) use the column names of their time, which the legacy v3 MariaDB tables still have: `verseequiv`, `versedescr`, `verseorigin`, `verseID`. In PostgreSQL these are now `verse_segment` (the printed letter only) / `alt_ref`, `alt_ref` / `verse_label` / `acrostic`, `text_tradition` and `sort_order`; see [[Database Schema#verse-identity-in-postgresql-since-migration-046]].
+
+## ✅ NABRE: Greek Esther E:21 in Chapter 9; 10:3e Labelled F:4 (resolved 2026-11-17, migration `047`)
+
+The versification snapshot regenerated after `046`, which put NABRE's printed Esther labels in `verse_label`, showed two import slips. Addition E:21 (8:12v) was stored in chapter 9, between 8:12u and 8:12x, so a Greek quote of Est 8:12 missed it and one of 9:12 returned it; CEI2008 and VGCL have it at 8:12v. And 10:3e was labelled F:4, the label of 10:3d (F:1 … F:11 run in order). Migration `047` moves E:21 to 8:12v and relabels 10:3e F:5; no text or reading order changes. Rows are found by key and label.
+
+## ✅ VGCL Est A:13-17 at 1:2-1:6; DRB Est 4:8 Additions Labelled 13a/13b (resolved 2026-11-17, migration `046`)
+
+Found by `046`'s guard that a lettered verse must carry its own verse number. VGCL stored the Greek 1:1n-1:1r (A:13-17, Vulgate 12:2-6) at verses 1:2-1:6, which are the Greek text's own verses; every other edition has them at 1:1, where `046` moved them. DRB labelled its 4:8 additions (Vulgate 15:2-3) `13a`/`13b`; VGCL has `8a`/`8b` for the same rows, and DRB now does too. Only the verse number and the letter change.
+
 ## ✅ NABRE: `Wis11:26` and `John7:53` Out of Bounds (resolved 2026-11-15)
 
 `NABRE_idx` stored `12:1` as the last verse of Wis 11 (the API read it as 12, so `Wis11:26` failed with "the last possible verse is 12") and counted John 7:53 under chapter 8, where NABRE prints it (`John7:53` failed with "the last possible verse is 52"). Migration `035` recomputes NABRE's index by verse number and checks every `*_idx` table for non-integer tokens; the API logs any it finds. Other editions' verse counts that don't match their rows (BLPD, NVBSE) are [#187](https://github.com/BibleGet-I-O/endpoint/issues/187).
@@ -83,7 +93,7 @@ The Nova Vulgata source places two short Latin parenthetical notes at the bounda
 
   Marks the close of the Hebrew Daniel — i.e. "Up to this point we read Daniel in the Hebrew volume. The rest, which follow up to the end of the book, are translated from Theodotion's edition." The remainder (chs. 13 Susanna and 14 Bel & the Dragon) is the Greek-only deuterocanonical material.
 
-**Why stripped, not relocated:** the current schema has no clean home for free-form editorial annotation. `versedescr` is reserved for alternate-numbering cross-references; `title1/title2/title3` are intended for section headings that introduce a verse (they were `VARCHAR(100)` at the time; widened to 255 in 2026-11) — the Dan 12:13 note conceptually trails its verse rather than introducing the next. If a `notes` (or similarly purposed) column is added later, restore both notes from this entry.
+**Why stripped, not relocated:** the current schema has no clean home for free-form editorial annotation. `versedescr` was reserved for alternate-numbering cross-references (`alt_ref` since migration `046`); `title1/title2/title3` are intended for section headings that introduce a verse (they were `VARCHAR(100)` at the time; widened to 255 in 2026-11) — the Dan 12:13 note conceptually trails its verse rather than introducing the next. If a `notes` (or similarly purposed) column is added later, restore both notes from this entry.
 
 Strip applied via targeted `REPLACE(text, …, '')` keyed on the leading `\n(Hucusque…sunt).` substring; MD5 of both rows now matches across MariaDB and PostgreSQL. PG `text_hash` trigger refreshed automatically; the two rows' `embedding` vectors are stale until the next regeneration pass.
 
@@ -222,7 +232,10 @@ Omitted rows are never embedded or searched (`/search/similar` from one answers 
 
 Per-title positions (`title1_position` … `title3_position`) or a separate headings table are discussed in [#177](https://github.com/BibleGet-I-O/endpoint/issues/177).
 
-## ⚠️ General: verseequiv Convention Inconsistency
+## ✅ General: verseequiv Convention Inconsistency (resolved in PostgreSQL 2026-11-17, migration `046`; v3 unchanged)
+
+Migration `046` resolved this in PostgreSQL: `verseequiv` is gone, the printed letter is in `verse_segment` (`'a'`), cross-numbers are in `alt_ref`, and the `''` values (an import leftover) became `NULL`. `verse_segment`, `alt_ref` and `acrostic` reject `''` (`CHECK (col <> '')`). The legacy v3 MariaDB tables still have the mixed convention below.
+
 
 The convention divide persists, with one new wrinkle: CEI2008 is now **mixed** (mostly empty string, but with 95 NULL rows). Counts as of 2026-05-09:
 
@@ -239,7 +252,7 @@ The convention divide persists, with one new wrinkle: CEI2008 is now **mixed** (
 
 Since then, migration `025` has written `NULL` (not `''`) in the CEI2008 rows it rewrote or inserted (1 Chr 1, 1 Sam 1:17 / 2:17, Num 25:19 / 26:1, Job 31, Rev 22:21, …), so CEI2008's NULL count has grown and its lettered count changed. The table above is not updated.
 
-Standard going forward should be `NULL` for absent sub-verses. Until normalization is complete, queries should use `(verseequiv IS NULL OR verseequiv = '')` for compatibility with both conventions.
+Standard going forward should be `NULL` for absent sub-verses. On v3, queries should use `(verseequiv IS NULL OR verseequiv = '')` for compatibility with both conventions.
 
 ## ✅ NABRE: Sir 33:20-21 and Sir 41:14-15 Stored Out of Place (resolved 2026-11-15)
 
@@ -323,6 +336,8 @@ ALTER TABLE "VGCL"    ADD CONSTRAINT "VGCL_verseorigin_check"    CHECK (verseori
 `CHECK` allows `NULL` by default, which preserves the existing semantics (the vast majority of rows have no `verseorigin`). `CHECK` was preferred over `CREATE TYPE … AS ENUM` because it's a non-destructive `ADD CONSTRAINT` (no `ALTER COLUMN TYPE` on millions of rows) and is easier to modify if the allowed value set ever changes.
 
 `NABRE_old` was deliberately left unconstrained — it's a backup/legacy table and not used by the live endpoint.
+
+Migration `046` renamed `verseorigin` to `text_tradition` and replaced these constraints with `<T>_text_tradition_check`, on every edition table (LUZZI and DIVCOM got the column, all `NULL`, then).
 
 ### ✅ LUZZI_idx anomaly carried over (resolved 2026-05-09)
 

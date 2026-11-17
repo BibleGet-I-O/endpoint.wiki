@@ -16,6 +16,8 @@ Reusable database routines for maintaining the BibleGet schema.
 
 Generates a `{VERSION}_idx` table from a `{VERSION}` Bible text table.
 
+The procedure works on the MariaDB-era column names (`verseorigin`, `verseequiv`), which the legacy v3 tables still have. On the PostgreSQL tables since migration `046` the same roles are played by `text_tradition` and `verse_segment` (see [[Database Schema]]); the migrations there recompute `verses_count` / `verses_last` directly (e.g. `031`, `035`).
+
 ### Signature
 
 ```sql
@@ -70,7 +72,7 @@ The procedure is defined in `scripts/drb_fix_and_idx.sql` in the endpoint reposi
 
 ## bibleget_rebuild_in_order
 
-Rebuilds a PostgreSQL edition table with `"verseID"` renumbered 1..n in a given order, and with the rows physically written in that order, so ordered lookups scan contiguous pages. Added by migration `024`; used by `025` (CEI2008), `027` (NABRE, VGCL, NVBSE, DRB, LUZZI, BLPD) and `028` (NABRE). See [[Migrations]].
+Rebuilds a PostgreSQL edition table with `sort_order` renumbered 1..n in a given order, and with the rows physically written in that order, so ordered lookups scan contiguous pages. Added by migration `024`; used by `025` (CEI2008), `027` (NABRE, VGCL, NVBSE, DRB, LUZZI, BLPD) and `028` (NABRE), and later by `038` (CEI2008). Migration `046` recreated it on `sort_order`, the name of the primary key since then (it was `"verseID"`). See [[Migrations]].
 
 ### Signature
 
@@ -81,29 +83,29 @@ SELECT bibleget_rebuild_in_order(
 );                    -- returns the number of rows copied
 ```
 
-`ORD_TABLE` maps every current `verseID` (`vid`) to a sort key (`ord`). Rows are numbered in `ord` order, ties broken by the old `verseID`. A fractional key places a row between two others: `028` gives the new Num 26:19 the key `<verseID of 26:18> + 0.5`.
+`ORD_TABLE` maps every current `sort_order` (`vid`) to a sort key (`ord`). Rows are numbered in `ord` order, ties broken by the old `sort_order`. A fractional key places a row between two others: `028` gives the new Num 26:19 the key `<verseID of 26:18> + 0.5` (`verseID` was the column's name then).
 
 ### Behavior
 
 1. Takes a `SHARE` lock on the table: reads continue, and writes wait until the transaction ends. A write waiting on the lock must be rerun afterwards.
 2. Refuses to run unless `ORD_TABLE` covers every row exactly once.
-3. Creates `"<T>_reordered"` with `LIKE … INCLUDING DEFAULTS INCLUDING CONSTRAINTS INCLUDING STORAGE INCLUDING COMMENTS`, so `NOT NULL` and `CHECK` constraints come along (`verseorigin`, `title_position`, and since `030` the markup check).
-4. Copies the rows in order, assigning `"verseID"` 1..n, and checks the row count.
-5. Builds the primary key and every index of the old table, including the HNSW vector indexes, after the load. Then it recreates the triggers, so the copied `text_plain` and `text_hash` are kept as they are.
-6. Hands the `verseID` sequence over to the new column (`OWNED BY`) and restarts it at n + 1.
+3. Creates `"<T>_reordered"` with `LIKE … INCLUDING DEFAULTS INCLUDING CONSTRAINTS INCLUDING STORAGE INCLUDING COMMENTS`, so `NOT NULL` and `CHECK` constraints come along (`text_tradition`, `title_position`, the `verse_segment`/`alt_ref`/`acrostic` non-empty checks, and since `030` the markup check).
+4. Copies the rows in order, assigning `sort_order` 1..n, and checks the row count.
+5. Builds the primary key and every index of the old table, including the HNSW vector indexes and the `<T>_identity` unique index, after the load. Then it recreates the triggers, so the copied `text_plain` and `text_hash` are kept as they are.
+6. Hands the `sort_order` sequence over to the new column (`OWNED BY`) and restarts it at n + 1.
 7. Drops the old table, renames the new table, its primary key and its indexes back, and runs `ANALYZE`.
 
-All column values, including the embeddings and `embedded_text_hash`, are copied unchanged, so embeddings stay fresh. The function works on any table with an integer `"verseID"` primary key. It does not open its own transaction; callers run it inside theirs (`CREATE`/`DROP TABLE` are transactional in PostgreSQL, and the sequence change uses `ALTER SEQUENCE … RESTART`, which is too, unlike `setval`).
+All column values, including the embeddings and `embedded_text_hash`, are copied unchanged, so embeddings stay fresh. The function works on any table with an integer `sort_order` primary key. It does not open its own transaction; callers run it inside theirs (`CREATE`/`DROP TABLE` are transactional in PostgreSQL, and the sequence change uses `ALTER SEQUENCE … RESTART`, which is too, unlike `setval`).
 
 ### Example
 
 ```sql
 BEGIN;
 CREATE TEMP TABLE ord (vid INT PRIMARY KEY, ord NUMERIC NOT NULL) ON COMMIT DROP;
-INSERT INTO ord SELECT "verseID", "verseID" FROM "NABRE";   -- keep the current order ...
+INSERT INTO ord SELECT sort_order, sort_order FROM "NABRE";  -- keep the current order ...
 UPDATE ord SET ord = 13456 + 0.5 WHERE vid = 35434;          -- ... except for moved rows
 SELECT bibleget_rebuild_in_order('NABRE', 'ord');
 COMMIT;
 ```
 
-Because the function renumbers `verseID`, any `verseID` recorded outside the table (in a report, a footnote anchor, or a wiki page) is out of date after a rebuild. Key external references on the `bcv` identity instead (see [[Unique Verse Identification]]).
+Because the function renumbers `sort_order`, any `sort_order` (or older `verseID`) recorded outside the table (in a report, a footnote anchor, or a wiki page) is out of date after a rebuild. Key external references on the verse identity instead, `(book, chapter, verse, verse_segment, text_tradition, printed_chapter)` (see [[Unique Verse Identification]]).

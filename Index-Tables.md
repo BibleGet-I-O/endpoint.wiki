@@ -37,7 +37,7 @@ For most chapters they are identical. They diverge when a verse number is missin
 
 ### Counting Rules
 
-Verse counts include only **base verses** -- those where `verseequiv` is `NULL` or empty. Lettered sub-verses (e.g., `1a`, `1b`) are not counted separately; they are considered part of their parent verse.
+Verse counts include only **base verses** (distinct verse numbers). Lettered sub-verses (e.g., `1a`, `1b`: `verse_segment` set, `verseequiv` before migration `046`) are not counted separately; they are considered part of their parent verse.
 
 ## Handling Esther Variants in the Index
 
