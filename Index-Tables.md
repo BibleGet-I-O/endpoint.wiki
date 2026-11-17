@@ -55,7 +55,7 @@ verses_count = 22,23,15,17,14,14,10,17,32,13,12,6,18,19,19,24
 
 For chapters 1-10 (which have both HEBREW and GREEK base verses), the count reflects the verse count across both origins (they share the same verse numbers, so `COUNT(DISTINCT verse)` yields the same result regardless of which origin is counted).
 
-### Parallel Pattern (CEI2008, NABRE)
+### Parallel Pattern (CEI2008, NABRE, NVBSE, BLPD)
 
 These editions store Greek and Hebrew as parallel versions of the same chapters (1-10). The idx has **20 entries** for Esther: 10 HEBREW chapters listed first, then 10 GREEK chapters:
 
@@ -65,9 +65,9 @@ verses_count = 22,23,15,17,14,14,10,16,31,3,22,23,15,17,14,14,10,17,32,3
                 |--- HEBREW ch 1-10 ---| |--- GREEK ch 1-10 ---|
 ```
 
-### Hebrew-Only Pattern (BLPD, LUZZI)
+### Hebrew-Only Pattern (LUZZI)
 
-Some editions include only the Hebrew text of Esther (no Greek additions). The idx has **10 entries**:
+LUZZI includes only the Hebrew text of Esther (no Greek additions); BLPD did too until migration `039` added its Greek text. The idx has **10 entries**:
 
 ```
 chapters = 10

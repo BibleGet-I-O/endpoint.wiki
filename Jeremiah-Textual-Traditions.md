@@ -63,7 +63,7 @@ In the LXX, the oracles are inserted after 25:13 and numbered as chapters 25:14 
 
 ### No Variant Tracking
 
-Currently, **no edition in the BibleGet database uses `text_tradition`, `verse_segment` or `alt_ref` for Jeremiah** (`verseorigin`, `verseequiv`, `versedescr` before migration `046`). All editions store Jeremiah as a single unified text following the MT tradition.
+Currently, **no edition in the BibleGet database uses `text_tradition` or `alt_ref` for Jeremiah** (`verseorigin`, `versedescr` before migration `046`), and `verse_segment` only for BLPD's printed half-verses (5:13b, 5:14c, 15:15a, since migration `039`), not for MT/LXX differences. All editions store Jeremiah as a single unified text following the MT tradition.
 
 This is in contrast to Esther, where Greek/Hebrew variants are explicitly tracked, and Daniel, where BLPD and NVBSE use `alt_ref` to cross-reference Protestant verse numbers.
 
@@ -130,6 +130,6 @@ Given the scale of divergence, the most practical approach for future LXX Jeremi
 | Editions using MT | All 7 (+ DRB_new) | Continue as-is |
 | Editions using LXX | None | Potential future addition |
 | `text_tradition` usage | None for Jeremiah | Not recommended (too coarse) |
-| `verse_segment` usage | None for Jeremiah | Not applicable |
+| `verse_segment` usage | Only BLPD's printed half-verses (Jer 5, 15) | Not applicable |
 | Chapter/verse alignment | Trivial (all MT) | Major challenge if LXX added |
 | Oracles reordering | Not an issue (all at ch 46-51) | Would require chapter mapping table |

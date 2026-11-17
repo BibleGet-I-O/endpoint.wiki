@@ -101,7 +101,7 @@ Various passage orderings and expansions differ between MT and LXX traditions. C
 
 The LXX (titled "3 Kingdoms") has notable differences around the Solomon narratives and the placement of Jeroboam material. Current editions are largely aligned: most have 817 total verses; NVBSE has 815.
 
-**`verse_segment` usage:** BLPD has 3 sub-verse entries in 1 Kings (9:17a/17b, 11:25b).
+**`verse_segment` usage:** BLPD has 4 sub-verse entries in 1 Kings (9:17a/17b, 11:25a/25b).
 
 ## Verse Count Summary Across All Editions
 

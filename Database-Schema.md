@@ -56,7 +56,7 @@ On every PostgreSQL edition table, migration `046` ([#184](https://github.com/Bi
 
 | Column | Type | Purpose | Was |
 |--------|------|---------|-----|
-| `verse_segment` | VARCHAR(4), NULL | The printed letter(s) of a lettered verse, without the number: `a` for 2:4a, `aa` for 1:17aa. `NULL` for an unlettered verse. Part of the identity (see [[Lettered Sub-Verses]]) | `verseequiv` `'4a'`, `'17aa'` |
+| `verse_segment` | VARCHAR(4), NULL | The printed letter(s) of a lettered verse, without the number: `a` for 2:4a, `aa` for 4:17aa. `NULL` for an unlettered verse. Part of the identity (see [[Lettered Sub-Verses]]) | `verseequiv` `'4a'`, `'17aa'` |
 | `alt_ref` | VARCHAR(16), NULL | The verse's position in another numbering scheme, as the source gives it: CEI 2008's Greek/Vulgate psalm number (`(9,22)`), the Hebrew number of Dan 3:91-100 in NVBSE and BLPD (`24`…`33`), NABRE Sir 41:15 (`15`), the Vulgate position of a Greek Esther row in DRB and VGCL (`11:2`). Informational only | `verseequiv` cross-numbers; `versedescr` in DRB, VGCL |
 | `acrostic` | VARCHAR(16), NULL | The Hebrew letter an acrostic verse falls under, spelled as the edition spells it (`Alef`, `ALEF`, `Aleph`…), in CEI2008, BLPD, LUZZI, NABRE and VGCL. The letter heading in `title1`-`title3` stays as printed | `versedescr` (CEI2008, BLPD); new for LUZZI, NABRE, VGCL |
 | `text_tradition` | VARCHAR(10), NULL, CHECK IN (`'GREEK'`, `'HEBREW'`) | The textual tradition where a book exists in both (Esther, see [[Esther Greek and Hebrew Variants]]). `NULL` elsewhere. Added (all `NULL`) to LUZZI and DIVCOM, which lacked it | `verseorigin` |

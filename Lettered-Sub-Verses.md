@@ -13,7 +13,7 @@ verse = 3,  verse_segment = NULL  →  display as "verse 3"      (next base vers
 
 - `verse` (INT) is used for **ordering** -- sub-verses share their parent's verse number
 - `verse_segment` (VARCHAR) is used for **display** -- clients should show `verse` followed by it when present (an edition's own `verse_label`, such as NABRE's `A:1` in Esther, takes precedence)
-- `verse_segment` holds only the printed letter(s), `a` … `ff`; it never holds a number (a number in another numbering scheme is in `alt_ref`)
+- `verse_segment` holds only the printed letter(s), `a` … `kk`; it never holds a number (a number in another numbering scheme is in `alt_ref`)
 - Sub-verses are part of the `<T>_identity` unique key, so `(book, chapter, verse=1, verse_segment='a')` is a distinct row
 
 ## Lettering Conventions
@@ -43,6 +43,7 @@ This is by far the most common use of sub-verses. See [[Esther Greek and Hebrew 
 | NVBSE | Chapters 1-10 GREEK: fewer additions than CEI2008 (1a-1k for ch1) |
 | VGCL | Chapters 1-10 GREEK: same additions, with the Vulgate position in `alt_ref` (`versedescr` before migration `046`) |
 | DRB | Same pattern as VGCL |
+| BLPD | Chapters 1-10 GREEK since migration `039`: same pattern as CEI2008 |
 
 ### Non-Esther Sub-Verses
 
@@ -53,13 +54,13 @@ A few editions have occasional sub-verses in other books:
 | **CEI2008** | Job (22) | 31:40 | 40a/40b (reading order 38, 39, 40a, 35, 36, 37, 40b) |
 | **CEI2008** | Sirach (28) | 28:24, 28:25, 43:17 | 24a/24b, 25a/25b (order 24a, 25b, 24b, 25a); 17a/17b (order 17a, 16, 17b) |
 | **CEI2008** | Isaiah (29) | 10:18 | 18a/18b (order 17, 18a, 19, 18b) |
-| **NABRE** | Sirach (28) | 33:20, 41:14 | 20a/20b, 14a/14b (printed order 33:20a, 21, 20b; 41:14b, 15, 14a) |
-| **NVBSE** | 1 Samuel (13) | 4:18 | 18a/18b |
+| **NABRE** | Sirach (28) | 33:20, 41:14, 41:16, 41:20, 41:21, 47:9, 47:10 | 20a/20b, 14a/14b, 16a/16b, 20a/20b, 21c, 9b, 10b (printed order 33:20a, 21, 20b; 41:14b, 15, 14a; 41:21, 20a, 21c, 20b; 47:10, 9b, 10b) |
+| **NVBSE** | 1 Chronicles (13) | 4:18 | 18a/18b |
 | **NVBSE** | Ezekiel (33) | 40:42, 40:43 | 42a/42b, 43a/43b |
-| **BLPD** | Judges (11) | 9:17, 11:25 | 17a/17b, 25b |
-| **BLPD** | Proverbs (22) | 14:14, 24:16 | 14a, 16a/16b |
-| **BLPD** | Hosea (29) | 7:8, 7:9 | 8a/8b, 9a/9b |
-| **BLPD** | Matthew (38) | 1:1 | 1b/1c |
+| **BLPD** | 1 Kings (11) | 9:17, 11:25 | 17a/17b, 25a/25b |
+| **BLPD** | Job (22) | 14:14, 24:16 | 14a, 16a/16b |
+| **BLPD** | Isaiah (29) | 7:8, 7:9 | 8a/8b, 9a/9b |
+| **BLPD** | Obadiah (38) | 1:1 | 1b/1c |
 
 These are rare but must be handled correctly by the unique key and by client applications.
 

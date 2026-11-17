@@ -33,9 +33,9 @@ How each edition handles the Greek additions to Esther:
 
 | Pattern | Editions | Esther Chapters | idx Chapters | Description |
 |---------|----------|-----------------|--------------|-------------|
-| **Parallel** | CEI2008, NABRE, NVBSE | 1-10 (each with GREEK + HEBREW) | 20 | Greek and Hebrew are parallel versions of the same 10 chapters |
+| **Parallel** | CEI2008, NABRE, NVBSE, BLPD (since migration `039`) | 1-10 (each with GREEK + HEBREW) | 20 | Greek and Hebrew are parallel versions of the same 10 chapters |
 | **Supplementary** | VGCL, DRB | 1-10 (GREEK + HEBREW) + 11-16 (GREEK only) | 16 | Greek additions stored as additional chapters 11-16 |
-| **Hebrew only** | BLPD, LUZZI | 1-10 (HEBREW or no origin marker) | 10 | No Greek additions |
+| **Hebrew only** | LUZZI | 1-10 (no `text_tradition`) | 10 | No Greek additions |
 
 See [[Esther Greek and Hebrew Variants]] for full details.
 
@@ -100,7 +100,7 @@ The signs belong to the printed text, so `text` keeps them as bibbiaedu.it print
 ### NABRE (English)
 - Follows the same parallel Esther pattern as CEI2008
 - Esther Greek additions are printed with lettered section references (A:1 through F:11), stored in `verse_label` (in `versedescr` before migration `046`, and on v3)
-- Sirach has lettered sub-verses (33:20a/20b, 41:14a/14b) -- one of the few non-Esther uses of `verse_segment`
+- Sirach has lettered sub-verses (33:20a/20b, 41:14a/14b, 41:16a/16b, 41:20a/20b, 41:21c, 47:9b, 47:10b) -- one of the few non-Esther uses of `verse_segment`
 - Acrostic letters (Ps 37, Ps 119) are in `acrostic` as well as in the headings (since `046`)
 - **Source:** the publisher's SCML files (one per book), converted to XML for the 2015 import. They are kept in the private repository `BibleGet-I-O/NABRE-source`
 - **Section headings** (book divisions, section headings, psalm subtitles, stanza numerals, acrostic letters) are in `title1`-`title3` for 3,432 verses, 62 of them mid-verse with `title_position` (migration `029`)

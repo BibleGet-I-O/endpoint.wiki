@@ -38,7 +38,7 @@ Adding `verse_segment` solves (1), `text_tradition` solves (2), `printed_chapter
 ### Nullable Columns in the Unique Key
 
 `verse_segment`, `text_tradition` and `printed_chapter` are nullable. The index is `NULLS NOT DISTINCT`, so two rows that agree on every column, `NULL`s included, are a duplicate and rejected. This means:
-- A verse with `verse_segment = NULL, text_tradition = NULL` is the "standard" verse, and there can be only one per `(book, chapter, verse)`
+- A verse with `verse_segment = NULL, text_tradition = NULL` is the "standard" verse, and there can be only one per `(book, chapter, verse)` with `printed_chapter` also `NULL`
 - A verse with `verse_segment = 'a', text_tradition = 'GREEK'` is a distinct sub-verse
 
 (In the v3 MariaDB `bcv` key, `NULL`s are distinct from each other, so the key does not catch a duplicate standard verse.)
