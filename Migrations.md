@@ -1,6 +1,6 @@
 # Migrations
 
-The numbered SQL files in `migrations/` of the endpoint repository change the PostgreSQL database (`bibleget_dev`) served by the v4 codebase. This page explains how they are applied and summarizes migrations `019`-`047`. Earlier migrations are described on the pages that document their effects (mainly [[Known Data Issues]] and [[Database Schema]]).
+The numbered SQL files in `migrations/` of the endpoint repository change the PostgreSQL database (`bibleget_dev`) served by the v4 codebase. This page explains how they are applied and summarizes migrations `019`-`047` and `050`. Earlier migrations are described on the pages that document their effects (mainly [[Known Data Issues]] and [[Database Schema]]).
 
 The migrations are PostgreSQL SQL and do not run on the legacy v3 MariaDB database. Their data repairs were ported to it separately, by building a copy of each edition table from the repaired PostgreSQL table and swapping it in with one `RENAME TABLE` (the previous table is kept as `<T>_pre_YYYYMMDD`):
 
@@ -29,6 +29,7 @@ Gaps in the numbering:
 
 - `007`, `009` and `011` were one-time data fills that had already been applied live. They were removed from the repository (endpoint commit `2b0ec41`). What they did is recorded in [[Known Data Issues]] and [[NABRE Verse Anomaly Audit]].
 - `014` (dropping the MiniLM column for LaBSE) is a deferred destructive migration. It lives in `docs/future-migrations/` so that applying `migrations/*.sql` cannot run it by accident.
+- `049` (stripping personal data from the request logs) is deferred the same way, in `docs/future-migrations/`.
 
 ### Guards and idempotency
 
@@ -50,7 +51,7 @@ Only `embedding_labse`, the default column, tracks `text_hash`. A row is stale w
 
 Migrations that need this step are marked "yes" in the table below. The others change only layout, headings, `verseID` (`sort_order`), verse-identity columns or constraints, and they carry embeddings and hashes over unchanged.
 
-## Overview: 019-047
+## Overview: 019-047 and 050
 
 Entries for migrations before `046` use the column names of their time (`verseequiv`, `versedescr`, `verseorigin`, `verseID`), which `046` replaced; see [046](#046-verse-identity-columns).
 
@@ -85,6 +86,7 @@ Entries for migrations before `046` use the column names of their time (`verseeq
 | `045` | `045-placement-data.sql` (+ private data half for BLPD) | NABRE, CEI2008, LUZZI, BLPD | NABRE's four rows at their identity with placement; omitted verses normalized (CEI2008 16, NABRE 17, LUZZI 16, BLPD 2 new rows) | omitted rows lose theirs; a few changed rows | (step 2 PR) |
 | `046` | `046-verse-identity-columns.sql` | all (+ `biblebooks_codes`, function) | `verseequiv`/`versedescr` sorted into `verse_segment`, `alt_ref`, `acrostic`, `verse_label`; `verseorigin` → `text_tradition`, `"verseID"` → `sort_order`; `<T>_identity` key; `biblebooks_codes`; VGCL/DRB Esther slips (#184) | no | [#202](https://github.com/BibleGet-I-O/endpoint/pull/202) |
 | `047` | `047-nabre-esther-slips.sql` | NABRE | Greek Esther E:21 moved to 8:12v; 10:3e relabelled F:5 | no | [#203](https://github.com/BibleGet-I-O/endpoint/pull/203) |
+| `050` | `050-latin-psalms-book-names.sql` | `biblebooks_fullname` | Latin names of the Psalms: `Psalmi`, `Psalmus`, `Psalmo` beside `Psalmorum` (#212) | no | [#213](https://github.com/BibleGet-I-O/endpoint/pull/213) |
 
 Dependencies beyond plain numeric order: `020` needs `015`; `025` needs `023` and `024`; `026` keys its rows on identity because `025` renumbers `verseID`; `027` and `028` need `024`; `029` needs `028`.
 
@@ -267,3 +269,7 @@ Nothing printed changes: an md5 digest of (order, book, chapter, verse, text, he
 ## 047: NABRE Esther slips
 
 Two import slips in NABRE's Greek Esther, shown by the versification snapshot regenerated after `046` (which put NABRE's printed labels in `verse_label`): Addition E:21 (8:12v) was stored in chapter 9, between 8:12u and 8:12x, so a Greek quote of Est 8:12 missed it and one of 9:12 returned it; and 10:3e was labelled F:4, the label of 10:3d. `047` moves E:21 to 8:12v and relabels 10:3e F:5. Rows are found by key and label and each result is checked; no text or reading order changes; idempotent. Snapshots updated.
+
+## 050: Latin names of the Psalms
+
+[#212](https://github.com/BibleGet-I-O/endpoint/issues/212). Book names are matched exactly (accents folded), and the Latin name of book 23 was only `Psalmorum`, so a Latin lectionary citation such as `Psalmo 15 (16), 1-2a` (the ablative, "ex Psalmo") was rejected as an unknown book. `050` sets the Latin cell of `biblebooks_fullname` to `Psalmorum | Psalmi | Psalmus | Psalmo`; `Psalmus` is the Nova Vulgata's heading (`PSALMUS 51 (50)`). `Psalmi` is already the Croatian and Romanian name of the same book, so nothing is shadowed. Guarded on the current value, so a second run, or a cell edited by hand since, changes nothing. `tests/fixtures/biblebooks.sql` matches the table after it, so `BibleBooksIntegrityTest` checks the new names. The v3 MariaDB table is unchanged.

@@ -16,6 +16,12 @@ verse = 3,  verse_segment = NULL  →  display as "verse 3"      (next base vers
 - `verse_segment` holds only the printed letter(s), `a` … `kk`; it never holds a number (a number in another numbering scheme is in `alt_ref`)
 - Sub-verses are part of the `<T>_identity` unique key, so `(book, chapter, verse=1, verse_segment='a')` is a distinct row
 
+## Letters in a query
+
+Liturgical books cite parts of a verse with letters, and a query may carry them: one part (`Gen 2,4a`), several consecutive parts (`Ps 16,10-11ab`), or a span of parts within one verse (`Ps 110,1b-e`, verse 1 from part b to part e). The letters must run in alphabetical order without a gap (`ab`, `bcd`), and a span must end on a later letter; anything else (`3ex`) is a notation error. A hyphen followed by a number is a verse range as usual (`3ab-4`, `1b-2a`).
+
+The letters do not select a `verse_segment`: the whole verse is returned, with all its sub-verses where the edition has them. Multi-letter parts and spans are accepted since [#211](https://github.com/BibleGet-I-O/endpoint/issues/211); before that only a single letter was.
+
 ## Lettering Conventions
 
 All editions skip the letter **j** in their sequences:

@@ -1,56 +1,77 @@
 # Psalms Numbering
 
-There are two Psalm numbering systems in use across Bible editions. Both systems contain 150 Psalms, but the numbers assigned to individual Psalms differ between Psalm 9 and Psalm 147.
+There are two Psalm numbering systems. Both have 150 Psalms, but between Psalm 9 and Psalm 147 the same psalm has a different number in each, and where one system splits a psalm that the other keeps whole, the verse numbers differ as well.
 
 ## The Two Systems
 
-| System | Used by | Tradition |
-|--------|---------|-----------|
-| **Hebrew / Masoretic** | CEI2008, NABRE, BLPD, LUZZI | Modern translations based on Hebrew text |
-| **Vulgate / Septuagint** | VGCL, DRB, NVBSE | Latin Vulgate tradition, based on Greek Septuagint |
+| System | Editions | Tradition |
+|--------|----------|-----------|
+| **Hebrew / Masoretic** | CEI2008, NABRE, NVBSE, BLPD, LUZZI | The modern translations, and the Nova Vulgata |
+| **Vulgate / Septuagint** | VGCL, DRB | The Clementine Vulgate and the Douay-Rheims |
+
+The Nova Vulgata (NVBSE) is Hebrew-numbered: vatican.va heads each psalm with the Hebrew number first and the Vulgate number in parentheses (`PSALMUS 51 (50)`), and its verse numbers are the Hebrew ones. Liturgical books differ: the Italian (CEI), French (AELF) and Latin lectionaries print the Vulgate number first (`Sal 50 (51)`), the Dutch lectionary and the Nova Vulgata the Hebrew number first, and the English (USCCB) lectionary only the Hebrew number.
+
+## How a Psalm reference is read
+
+1. **A Psalm number is a Hebrew number**, the Nova Vulgata's convention. `Psalm 51,3` is the *Miserere* in every edition.
+2. **When a reference gives two numbers, the larger is the Hebrew one**, whichever is written inside the parentheses. The Vulgate number is never larger than the Hebrew one, so `Psalm 51(50),3` and `Salmo 50(51),3` are the same reference, and a citation can be copied from either kind of liturgical book. Equal numbers are the Hebrew number: `147 (147), 12-20` is Hebrew 147:12-20.
+3. **Each edition returns the psalm under its own numbering.** A Hebrew-numbered edition is queried by the Hebrew number. VGCL and DRB are queried by its Vulgate chapter and verse (see the mapping below), and their results carry the Vulgate numbers they store.
+
+A verse after a dot belongs to the same psalm as the verses before it: in `Salmo 88 (89), 2-3.4`, verse 4 is Hebrew 89:4.
+
+`PsalmNumbering` (`src/Pipeline/Transform/PsalmNumbering.php`) applies these rules, both when a query is validated (each edition's chapter and verse bounds are checked against the reference as that edition stores it) and when its SQL is built. Until [#210](https://github.com/BibleGet-I-O/endpoint/issues/210) a reference was read Hebrew-first only (`PsalmChapterSwapper`): `Salmo 88 (89)` fetched Hebrew 88, and a bare number meant the Vulgate psalm on VGCL and DRB.
 
 ## Mapping Table
 
-| Hebrew (Masoretic) | Vulgate (Septuagint) | Notes |
-|--------------------|-----------------------|-------|
-| Ps 1-8 | Ps 1-8 | Identical |
-| Ps 9-10 | Ps 9 | Hebrew splits into two what Vulgate keeps as one |
-| Ps 11-113 | Ps 10-112 | Vulgate is offset by -1 |
-| Ps 114-115 | Ps 113 | Hebrew splits into two what Vulgate keeps as one |
-| Ps 116 | Ps 114-115 | Vulgate splits into two what Hebrew keeps as one |
-| Ps 117-146 | Ps 116-145 | Vulgate is offset by -1 |
-| Ps 147 | Ps 146-147 | Vulgate splits into two what Hebrew keeps as one |
-| Ps 148-150 | Ps 148-150 | Identical |
+| Hebrew (Masoretic) | VGCL (Clementine) | DRB (Douay-Rheims) | Notes |
+|--------------------|-------------------|--------------------|-------|
+| 1-8 | 1-8 | 1-8 | Identical |
+| 9:1-21 | 9:1-21 | 9:1-21 | The Vulgate joins Hebrew 9 and 10 |
+| 10:1-18 | 9:22-39 | 9:22-39 | |
+| 11-113 | 10-112 | 10-112 | Vulgate number −1, same verses |
+| 114:1-8 | 113:1-8 | 113:1-8 | The Vulgate joins Hebrew 114 and 115 |
+| 115:1-18 | 113:9-26 | 113:9-26 | |
+| 116:1-9 | 114:1-9 | 114:1-9 | The Vulgate splits Hebrew 116 |
+| 116:10-19 | 115:1-10 | 115:10-19 | DRB keeps the Hebrew verse numbers |
+| 117-146 | 116-145 | 116-145 | Vulgate number −1, same verses |
+| 147:1-11 | 146:1-11 | 146:1-11 | The Vulgate splits Hebrew 147 |
+| 147:12-20 | 147:1-9 | 147:12-20 | DRB keeps the Hebrew verse numbers |
+| 148-150 | 148-150 | 148-150 | Identical |
+
+A verse past the end of one of these Hebrew psalms is rejected for every edition (`Psalm 9,22`: there is no verse 22 in Hebrew 9, which ends at 21), rather than mapped onto the next psalm's verses. A whole psalm in one of the split zones becomes the verse span it occupies: Hebrew 10 is VGCL 9:22-39, Hebrew 116 is VGCL 114:1-115:10. A range is mapped end by end, so Hebrew 116:8-12 is VGCL 114:8-115:3.
+
+The table agrees with vatican.va's headings (`PSALMUS 10 (Vg 9, 22-39)`, `PSALMUS 116 (114, 1-9; 115)`, `PSALMUS 147 (146, 1-11; 147)`) and with each edition's verse snapshot in `tests/fixtures/versification` (case `drb-psalm-115-147` records DRB's verse numbers).
+
+### Verse numbers outside the split zones
+
+Elsewhere the verse number is kept as it is. The Clementine and Douay-Rheims verse divisions differ from the Hebrew ones in a few places, and those are not mapped. Resolving all 2,523 Hebrew verses of the NVBSE snapshot for each edition, the ones that land on a verse the edition does not have are:
+
+| Edition | Hebrew → edition | Why |
+|---------|------------------|-----|
+| VGCL | 16:11 → 15:11 | VGCL 15:10 holds Hebrew 16:10-11 (*Notas mihi fecisti vias vitae*) |
+| VGCL, DRB | 56:14 → 55:14, 94:24 → 93:24 | Vulgate 55 and 93 have one verse fewer |
+| DRB | 20:10 → 19:10, 29:11 → 28:11 | DRB 19 and 28 have one verse fewer |
+
+Such a reference gets the usual out-of-bounds error, naming the edition and its own chapter (`there is no verse <11> at chapter <15> in the requested version VGCL, the last possible verse is <10>`). `PsalmNumberingSnapshotTest` lists them, so a change to the mapping or to the data shows up.
 
 ## Schema Impact
 
 ### Storage
 
-Each edition stores Psalms using its own numbering system. The `chapter` column in the `{VERSION}` table uses whichever system the edition follows:
+Each edition stores the Psalms under its own numbering, chapter and verse:
 
 - CEI2008 Psalm 23 → `chapter = 23` (Hebrew numbering)
-- VGCL Psalm 22 → `chapter = 22` (Vulgate numbering, same Psalm)
+- VGCL Psalm 22 → `chapter = 22` (Vulgate numbering, same psalm)
+- CEI2008 records the Vulgate position of its psalm verses in `alt_ref` (e.g. `(9,22)`)
 
-### Cross-Edition Alignment
+### Verse Counts
 
-The `PsalmChapterSwapper` in the BibleGet codebase handles the mapping at query time. When a user requests "Psalm 23" from a Vulgate-numbered edition, the system maps it to chapter 22 in that edition's table.
-
-This mapping is applied to:
-- VGCL (Vulgata Clementina)
-- DRB (Douay-Rheims)
-
-### Verse Count Differences
-
-Because the two systems sometimes merge or split Psalms, the verse counts for a given Psalm number may differ between systems. For example:
-- Hebrew Psalm 9 has 21 verses
-- Vulgate Psalm 9 has 39 verses (because it includes what Hebrew numbers as Psalm 10)
-
-The idx tables accurately reflect each edition's own verse counts, so `verses_count` for book 23 will differ between Hebrew-numbered and Vulgate-numbered editions.
+Because the two systems join and split psalms, the verse counts for a given psalm number differ between systems: Hebrew Psalm 9 has 21 verses, Vulgate Psalm 9 has 39 (it includes Hebrew 10). The idx tables reflect each edition's own counts, so `verses_last` for book 23 differs between Hebrew-numbered and Vulgate-numbered editions; validation uses each edition's own counts.
 
 ## Impact on Client Applications
 
 Clients should:
-1. Be aware that "Psalm 23" means different things in different editions
-2. Use the API's built-in mapping (which transparently handles the conversion)
-3. Display the Psalm number as stored in the edition, not the user's requested number, when the edition uses a different numbering system
-4. Note that Psalm superscriptions (e.g., "A Psalm of David") are stored as verse text, typically in verse 1 or 2, not in the `title` columns
+
+1. Send the psalm number as their source prints it: a Hebrew number, or both numbers in either order. A bare Vulgate number is read as a Hebrew number, so a citation from a Vulgate-numbered book needs its Hebrew number too (`Psalmo 88 (89)`).
+2. Display the chapter and verse returned with each result, which are the edition's own, rather than the numbers requested, when the edition is Vulgate-numbered.
+3. Note that psalm superscriptions ("A Psalm of David") are stored as verse text, typically in verse 1 or 2, not in the `title` columns.

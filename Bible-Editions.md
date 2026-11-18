@@ -60,10 +60,10 @@ Daniel does NOT use `text_tradition` (`verseorigin` before migration `046`, and 
 
 | Editions | Numbering System | Psalm Count |
 |----------|-----------------|-------------|
-| CEI2008, NABRE, BLPD, LUZZI | Hebrew / Masoretic | 150 |
-| VGCL, DRB, NVBSE | Vulgate / Septuagint | 150 |
+| CEI2008, NABRE, NVBSE, BLPD, LUZZI | Hebrew / Masoretic | 150 |
+| VGCL, DRB | Vulgate / Septuagint | 150 |
 
-Both systems have 150 Psalms, but the numbering differs between Psalm 9 and Psalm 147. See [[Psalms Numbering]] for the mapping.
+Both systems have 150 Psalms, but the numbering differs between Psalm 9 and Psalm 147. A Psalm number in a query is read as a Hebrew number (of two numbers, the larger), and each edition returns the psalm under its own numbering. See [[Psalms Numbering]] for the rules and the mapping.
 
 ## Per-Edition Notes
 
@@ -108,6 +108,7 @@ The signs belong to the printed text, so `text` keeps them as bibbiaedu.it print
 
 ### NVBSE (Latin)
 - Nova Vulgata, the modern critical edition of the Latin Bible
+- Hebrew Psalm numbering, chapter and verse, as vatican.va prints it (`PSALMUS 51 (50)`); see [[Psalms Numbering]]
 - Parallel Esther pattern (same as CEI2008)
 - Has lettered sub-verses in 1 Samuel (4:18a/18b) and Ezekiel (40:42a/42b, 40:43a/43b)
 - idx table regenerated with `generate_bible_idx('NVBSE', 'NVBSE_idx', 'LATIN')` (see [[Known Data Issues]])
@@ -117,12 +118,12 @@ The signs belong to the printed text, so `text` keeps them as bibbiaedu.it print
 - Supplementary Esther pattern: ch 1-10 (Hebrew + Greek base) plus ch 11-16 (Greek additions)
 - Cross-references in `alt_ref` (`versedescr` before migration `046`, and on v3) use Vulgate chapter:verse numbering (e.g., `11:2`, `16:24`)
 - **Source:** the Clementine Vulgate Project text (vulsearch.sourceforge.net), mirrored at [BibleGet-I-O/Clementine-Vulgate](https://github.com/BibleGet-I-O/Clementine-Vulgate). Its markup is stored as in the other editions: poetry as `<pof>`/`<po>`/`<pol>`, Song of Songs speakers as `<speaker>`, and acrostic letters and the few headings in `title1`. See [[Known Data Issues]].
-- Uses Vulgate Psalm numbering
+- Uses Vulgate Psalm numbering, chapter and verse (Hebrew 116:10-19 is 115:1-10, Hebrew 147:12-20 is 147:1-9); a Hebrew Psalm reference is mapped to it ([[Psalms Numbering]])
 
 ### DRB (English)
 - Douay-Rheims with Challoner's revision, based on the Latin Vulgate
 - Same supplementary Esther pattern as VGCL
-- Same Vulgate Psalm numbering as VGCL
+- Same Vulgate Psalm numbering as VGCL, except that it keeps the Hebrew verse numbers in the second halves of Hebrew 116 and 147 (115:10-19, 147:12-20)
 - Cross-reference pattern in `alt_ref` (v3: `versedescr`) matches VGCL
 
 ### BLPD (Spanish)

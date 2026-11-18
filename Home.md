@@ -17,13 +17,13 @@ Technical documentation for the BibleGet I/O API, focusing on the standardized d
 - [[Other Textual Divergences]] -- MT vs LXX in Job, Tobit, Ezekiel, 1 Samuel, Proverbs, Exodus, and more
 - [[Lettered Sub-Verses]] -- Handling verse subdivisions (`verse_segment`) across editions
 - [[Deuterocanonical Books]] -- Catholic vs Protestant canon differences in the schema
-- [[Psalms Numbering]] -- Vulgate vs Hebrew numbering and the chapter-swap mapping
+- [[Psalms Numbering]] -- Hebrew numbers by default, the larger of two numbers is Hebrew, and the Hebrew → Vulgate mapping
 - [[Versification Differences]] -- Verses across chapter boundaries, printed out of order or split, per edition; snapshots and tests
 
 ### Reference
 - [[Book Numbering]] -- The 1-73 book numbering system and section groupings
 - [[Stored Procedures]] -- Reusable routines for index generation and data maintenance
-- [[Migrations]] -- How the numbered PostgreSQL migrations are applied, and what 019-047 changed
+- [[Migrations]] -- How the numbered PostgreSQL migrations are applied, and what 019-047 and 050 changed
 
 ### Search Endpoints
 - [[Search Endpoints]] -- Overview of `/v3/search`, `/v3/search/keyword`, `/v3/search/semantic`, `/v3/search/similar`
