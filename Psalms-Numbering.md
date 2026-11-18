@@ -54,6 +54,18 @@ Elsewhere the verse number is kept as it is. The Clementine and Douay-Rheims ver
 
 Such a reference gets the usual out-of-bounds error, naming the edition and its own chapter (`there is no verse <11> at chapter <15> in the requested version VGCL, the last possible verse is <10>`). `PsalmNumberingSnapshotTest` lists them, so a change to the mapping or to the data shows up.
 
+The Hebrew-numbered editions also divide a few psalms differently among themselves, as printed (checked in [#217](https://github.com/BibleGet-I-O/endpoint/issues/217)):
+
+| Edition | Psalm | Stored as printed | Hebrew verse → edition |
+|---------|-------|-------------------|------------------------|
+| NABRE | 2 | 1-11: the emended "Accept correction … Blessed are all who take refuge in him!" is one verse 11 | 2:12 → 2:11 |
+| NVBSE | 12, 44, 150 | the Hebrew last verse is printed inside the one before | 12:9 → 12:8, 44:27 → 44:26, 150:6 → 150:5 |
+| NVBSE | 60 | *Da nobis auxilium* (Hebrew 13) closes v. 12 | 60:13 → 60:12, 60:14 → 60:13 |
+| NVBSE | 94 | Hebrew 23 is printed as 23-24 | 94:23 → 94:23-24 |
+| NVBSE | 72 | ends at 19: vatican.va has no *Defecerunt* (Hebrew 20) | 72:20 → none |
+
+The NVBSE rows follow vatican.va, the only digital Nova Vulgata; the printed edition has not been checked (its Ps 108:13-14, the same lines as Ps 60:12-13, are two verses). Cases `nabre-psalm-2-11` and `nvbse-psalm-verse-division` in `tests/fixtures/versification/cases.json` record them. A client that maps Hebrew-numbered citations (a lectionary) can clamp a range to the chapter's last verse: NABRE `Ps 2:10-12a` becomes `Ps2:10-11`, the same text.
+
 ## Schema Impact
 
 ### Storage
