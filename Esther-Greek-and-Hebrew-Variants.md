@@ -110,3 +110,12 @@ Clients requesting Esther text should:
 - Be prepared for different chapter counts depending on the edition
 - Display `verse_label` when present (NABRE's `A:1` …), else `verse` followed by `verse_segment` (`1a`); v3 gives `verseequiv` (`'1a'`), and NABRE's labels in `versedescr`
 - Understand that `alt_ref` (v3: `versedescr`) provides the cross-reference to the supplementary chapter numbering (VGCL/DRB tradition)
+
+## Chapter and verse numbers on the v4 quote endpoint
+
+The `numbering` parameter decides how a reference into Esther is read in the supplementary-pattern editions (VGCL, DRB):
+
+- **`hebrew`** (default): the Vulgate chapters 11-16 are mapped onto the Greek lettered verses (`Est16` reads the Greek 8:12 with its lettered verses 8:12a ff., `Est11,2` the Greek 1:1 with 1:1a ff.), and a chapter 1-10 in the default `GREEK` tradition includes its lettered sub-verses (`Est1` gives 1:1a-1r, then 1:1-22).
+- **`edition`**: Esther as the edition prints it. Chapters 11-16 are read as stored (`Est16` is DRB's own chapter 16, 24 verses), and unless the client passes `text_tradition`, the lettered sub-verses (`verse_segment` set) are left out of chapters 1-10, so `Est1` gives 1:1-22 once each and `Est10` gives 10:1-13 (10:4-13 are GREEK continuation verses, not lettered). An explicit `text_tradition` (`HEBREW` or `GREEK`) is applied as with `hebrew`, without the remapping.
+
+The parallel-pattern editions (CEI2008, NABRE, NVBSE, BLPD) and LUZZI read the same either way.
