@@ -15,9 +15,19 @@ MariaDB has no `title_position` column, so a mid-verse heading is shown before i
 
 ## Applying migrations
 
+### From `052` on: Doctrine Migrations, on deploy
+
+Since `052`, migrations are run by [Doctrine Migrations](https://www.doctrine-project.org/projects/migrations.html), as in the Liturgical Calendar API. Each migration is still a plain SQL file in `migrations/`, named by a class in `src/Migrations/` (`Version052NvbseCopyright` → `052-nvbse-copyright.sql`). Doctrine records the applied ones in the table `doctrine_migration_versions` and runs the pending ones in a single transaction, so a failure applies none of them. The SQL file therefore has no `BEGIN`/`COMMIT` (one that controls a transaction is refused before anything runs); it may hold several statements. A statement that cannot run inside a transaction (`CREATE INDEX CONCURRENTLY`) still has to be applied by hand.
+
+The deploy workflow applies the pending migrations after copying the code: it calls `POST /_ops/migrate` on the deployed API with the `X-Deploy-Token` header, the `DEPLOY_TOKEN` of the server's `.env.staging` / `.env.production` (a secret of the GitHub environment too). The API runs Doctrine and answers with its output; anything but HTTP 200 fails the deploy. `GET /_ops/migrate/status` lists applied and pending migrations. Locally, `composer db:migrate` and `composer db:migrations:status`.
+
+The data half of a migration generated in a private archive (copyrighted text) cannot be run by Doctrine, which has only this repository: apply it by hand before deploying, as for `039`. The public migration that checks it then succeeds on deploy, or fails it with its guard's message.
+
+### `001`-`051`: by hand
+
 `migrations/production-schema.sql` is the **MariaDB-era baseline**: the schema of the tables as they were copied from MariaDB. `migrations/migrate-mariadb-to-pgsql.sh` creates that schema and copies the data.
 
-The numbered migrations are **not** part of the baseline. They add the embedding columns, `text_plain` and `title_position`, the markup validator and its per-edition constraints, and the edition data repairs. Apply them in numeric order once the copy script has finished, because several of them change or check the copied data:
+Migrations `001`-`051` predate Doctrine and are not recorded in `doctrine_migration_versions`. The numbered migrations are **not** part of the baseline. They add the embedding columns, `text_plain` and `title_position`, the markup validator and its per-edition constraints, and the edition data repairs. Apply them in numeric order once the copy script has finished, because several of them change or check the copied data:
 
 ```sh
 for f in migrations/0[0-9][0-9]-*.sql; do psql -v ON_ERROR_STOP=1 ... -f "$f"; done
