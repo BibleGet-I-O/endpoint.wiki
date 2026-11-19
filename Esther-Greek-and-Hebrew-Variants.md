@@ -45,7 +45,8 @@ Chapter 1, HEBREW:   v1, v2, ... v22     (Hebrew base text)
 Chapter 1, GREEK:    v1(1a, 1b, ..., 1r) (Greek additions, cross-referenced to ch 11-12)
                      v1, v2, ... v22     (Greek base -- same text as Hebrew for DRB/VGCL)
 ...
-Chapter 10, HEBREW:  v1, v2, v3          (Hebrew base)
+Chapter 10, HEBREW:  v1, v2, v3          (VGCL: Hebrew base only)
+                     v1, v2, ... v13     (DRB: 1-13, the continuation included)
 Chapter 10, GREEK:   v1, v2, v3          (Greek base, same text)
                      v4, v5, ... v13     (Greek continuation)
 Chapter 11, GREEK:   v1, v2, ... v12     (Mordecai's dream)
@@ -56,7 +57,9 @@ Chapter 15, GREEK:   v1, v2, ... v19     (Esther before the king)
 Chapter 16, GREEK:   v1, v2, ... v24     (The royal decree)
 ```
 
-The **index table** reports 16 chapters.
+The **index table** reports 16 chapters (DRB and VGCL alike: chapter 10 has 13 verses).
+
+**Storage order is not reading order** in these two tables: DRB stores HEBREW 1-10, then GREEK 11-16, then the lettered sub-verses, then GREEK 1-9, then GREEK 10; VGCL stores GREEK 10:4-13 before GREEK 10:1-3. A query that reads them in printed order must sort by chapter and verse, not by `sort_order` alone (see below).
 
 **Cross-references (`alt_ref`; `versedescr` before migration `046`, and on v3):** The lettered sub-verses in chapters 1-10 carry `alt_ref` values that reference the corresponding chapter:verse in the supplementary chapters (e.g., `11:2`, `12:1`, `16:24`).
 
@@ -116,6 +119,6 @@ Clients requesting Esther text should:
 The `numbering` parameter decides how a reference into Esther is read in the supplementary-pattern editions (VGCL, DRB):
 
 - **`hebrew`** (default): the Vulgate chapters 11-16 are mapped onto the Greek lettered verses (`Est16` reads the Greek 8:12 with its lettered verses 8:12a ff., `Est11,2` the Greek 1:1 with 1:1a ff.), and a chapter 1-10 in the default `GREEK` tradition includes its lettered sub-verses (`Est1` gives 1:1a-1r, then 1:1-22).
-- **`edition`**: Esther as the edition prints it. Chapters 11-16 are read as stored (`Est16` is DRB's own chapter 16, 24 verses), and unless the client passes `text_tradition`, the lettered sub-verses (`verse_segment` set) are left out of chapters 1-10, so `Est1` gives 1:1-22 once each and `Est10` gives 10:1-13 (10:4-13 are GREEK continuation verses, not lettered). An explicit `text_tradition` (`HEBREW` or `GREEK`) is applied as with `hebrew`, without the remapping.
+- **`edition`**: Esther as the edition prints it. Chapters 11-16 are read as stored (`Est16` is DRB's own chapter 16, 24 verses), and unless the client passes `text_tradition`, the lettered sub-verses (`verse_segment` set) are left out of chapters 1-10, so `Est1` gives 1:1-22 once each and `Est10` gives 10:1-13 (10:4-13 are GREEK continuation verses, not lettered). An explicit `text_tradition` (`HEBREW` or `GREEK`) is applied as with `hebrew`, without the remapping. Rows come in chapter and verse order (then `sort_order`, which orders a verse's lettered rows), since the storage order is not the reading order. In VGCL, whose HEBREW chapter 10 has only 1-3, `Est10,4-13&version=VGCL&numbering=edition&text_tradition=HEBREW` passes validation (the index has 13 verses) but returns no rows.
 
 The parallel-pattern editions (CEI2008, NABRE, NVBSE, BLPD) and LUZZI read the same either way.
