@@ -80,6 +80,14 @@ Each edition stores the Psalms under its own numbering, chapter and verse:
 
 Because the two systems join and split psalms, the verse counts for a given psalm number differ between systems: Hebrew Psalm 9 has 21 verses, Vulgate Psalm 9 has 39 (it includes Hebrew 10). The idx tables reflect each edition's own counts, so `verses_last` for book 23 differs between Hebrew-numbered and Vulgate-numbered editions; validation uses each edition's own counts.
 
+## Reading an edition in its own numbering
+
+By default `/quote` reads a psalm reference as a Hebrew number (`numbering=hebrew`). With `numbering=edition`, chapter and verse are read in the edition's own numbering, so a Vulgate-numbered edition (VGCL, DRB) is addressed by its Vulgate numbers.
+
+`/quote?query=Ps22&version=VGCL&numbering=edition` returns VGCL Psalm 22, which is Hebrew Psalm 23.
+
+Every Psalms row of `/quote` and `/search*` results, in every edition, carries `psalm_hebrew`: the Hebrew position as `"chapter:verse"`. For the VGCL request above, the rows carry `"23:1"`, `"23:2"` and so on. The conversion is `toHebrew()` in `src/Pipeline/Transform/PsalmNumbering.php`.
+
 ## Impact on Client Applications
 
 Clients should:
