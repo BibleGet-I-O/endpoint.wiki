@@ -9,12 +9,14 @@ The BibleGet API currently serves the following Bible editions. Each edition is 
 | CEI2008 | Conferenza Episcopale Italiana | 2008 | Italian (`it`) | Catholic | Yes | 35,668 (PG: 35,720)† |
 | NABRE | New American Bible - Revised Edition | 2011 | English (`en`) | Catholic | Yes | 35,703 (PG: 35,704)† |
 | DRB | Douay-Rheims Challoner Revision | 1752 | English (`en`) | Catholic | No | 35,119* |
-| NVBSE | Nova Vulgata - Bibliorum Sacrorum Editio | 1979 | Latin (`la`) | Catholic | No | 35,857 |
+| NVBSE | Nova Vulgata - Bibliorum Sacrorum Editio | 1986‡ | Latin (`la`) | Catholic | Yes (Libreria Editrice Vaticana) | 35,857 |
 | VGCL | Vulgata Clementina | 1592 | Latin (`la`) | Catholic | No | 36,070 |
 | BLPD | Libro del Pueblo de Dios | 2015 | Spanish (`es`) | Catholic | Yes | 35,302 |
 | LUZZI | Riveduta - Luzzi | 1924 | Italian (`it`) | Protestant | No | 31,094 |
 
 \* DRB total as of the original import; see notes below.
+
+‡ The text is the second typical edition (*editio typica altera*, 1986); the first was promulgated in 1979. Recorded as 1979 and as public domain until migration `052`.
 
 † Rows restored on PostgreSQL by migrations `025` (CEI2008: 52 rows) and `028` (NABRE: Num 26:19); both were ported to the v3 MariaDB on 2026-11-15. See [[Migrations]].
 

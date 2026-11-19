@@ -1,6 +1,6 @@
 # Migrations
 
-The numbered SQL files in `migrations/` of the endpoint repository change the PostgreSQL database (`bibleget_dev`) served by the v4 codebase. This page explains how they are applied and summarizes migrations `019`-`047` and `050`. Earlier migrations are described on the pages that document their effects (mainly [[Known Data Issues]] and [[Database Schema]]).
+The numbered SQL files in `migrations/` of the endpoint repository change the PostgreSQL database (`bibleget_dev`) served by the v4 codebase. This page explains how they are applied and summarizes migrations `019`-`047`, `050` and `052`. Earlier migrations are described on the pages that document their effects (mainly [[Known Data Issues]] and [[Database Schema]]).
 
 The migrations are PostgreSQL SQL and do not run on the legacy v3 MariaDB database. Their data repairs were ported to it separately, by building a copy of each edition table from the repaired PostgreSQL table and swapping it in with one `RENAME TABLE` (the previous table is kept as `<T>_pre_YYYYMMDD`):
 
@@ -51,7 +51,7 @@ Only `embedding_labse`, the default column, tracks `text_hash`. A row is stale w
 
 Migrations that need this step are marked "yes" in the table below. The others change only layout, headings, `verseID` (`sort_order`), verse-identity columns or constraints, and they carry embeddings and hashes over unchanged.
 
-## Overview: 019-047 and 050
+## Overview: 019-047, 050 and 052
 
 Entries for migrations before `046` use the column names of their time (`verseequiv`, `versedescr`, `verseorigin`, `verseID`), which `046` replaced; see [046](#046-verse-identity-columns).
 
@@ -87,6 +87,7 @@ Entries for migrations before `046` use the column names of their time (`verseeq
 | `046` | `046-verse-identity-columns.sql` | all (+ `biblebooks_codes`, function) | `verseequiv`/`versedescr` sorted into `verse_segment`, `alt_ref`, `acrostic`, `verse_label`; `verseorigin` → `text_tradition`, `"verseID"` → `sort_order`; `<T>_identity` key; `biblebooks_codes`; VGCL/DRB Esther slips (#184) | no | [#202](https://github.com/BibleGet-I-O/endpoint/pull/202) |
 | `047` | `047-nabre-esther-slips.sql` | NABRE | Greek Esther E:21 moved to 8:12v; 10:3e relabelled F:5 | no | [#203](https://github.com/BibleGet-I-O/endpoint/pull/203) |
 | `050` | `050-latin-psalms-book-names.sql` | `biblebooks_fullname` | Latin names of the Psalms: `Psalmi`, `Psalmus`, `Psalmo` beside `Psalmorum` (#212) | no | [#213](https://github.com/BibleGet-I-O/endpoint/pull/213) |
+| `052` | `052-nvbse-copyright.sql` | `versions_available` | NVBSE: copyrighted by the Libreria Editrice Vaticana, year 1986 (the vatican.va text is the *editio typica altera*; 1979 was the first typical edition) | no | [#225](https://github.com/BibleGet-I-O/endpoint/pull/225) |
 
 Dependencies beyond plain numeric order: `020` needs `015`; `025` needs `023` and `024`; `026` keys its rows on identity because `025` renumbers `verseID`; `027` and `028` need `024`; `029` needs `028`.
 
