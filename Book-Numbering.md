@@ -84,17 +84,27 @@ Supported languages: Afrikaans, Albanian, Amharic, Arabic, Chinese, Croatian, Cz
 
 ## Notes on Alternate Naming
 
-Different traditions use different names for some books:
+The Douay-Rheims and the Vulgate name some books differently, and for Samuel, Kings, Ezra and Nehemiah their numbers are shifted:
 
-| BG Name | Vulgate / DRB Name | Notes |
-|---------|--------------------|-------|
-| 1-2 Samuel | 1-2 Kings | DRB uses "Kings" for Samuel |
-| 1-2 Kings | 3-4 Kings | DRB uses "3-4 Kings" for Kings |
-| 1-2 Chronicles | 1-2 Paralipomenon | DRB/Vulgate name |
-| Ezra | 1 Esdras | DRB name |
-| Nehemiah | 2 Esdras | DRB name |
-| Tobit | Tobias | DRB name |
-| Sirach | Ecclesiasticus | Traditional Latin name |
-| Revelation | Apocalypse | DRB/Vulgate name |
+| BG name | Book | DRB (printed) | VGCL (printed) |
+|---------|------|---------------|----------------|
+| 1-2 Samuel | 9-10 | 1-2 Kings (`1Kgs`, `2Kgs`) | I-II Regum (`1Rg`, `2Rg`) |
+| 1-2 Kings | 11-12 | 3-4 Kings (`3Kgs`, `4Kgs`) | III-IV Regum (`3Rg`, `4Rg`) |
+| 1-2 Chronicles | 13-14 | 1-2 Paralipomenon | I-II Paralipomenon |
+| Ezra | 15 | 1 Esdras | Esdræ |
+| Nehemiah | 16 | 2 Esdras | Nehemiæ |
+| Tobit | 17 | Tobias | Tobiæ |
+| Sirach | 28 | Ecclesiasticus | Ecclesiasticus |
+| Revelation | 73 | Apocalypse | Apocalypsis |
 
-The BibleGet numbering system is agnostic to these naming differences -- the number is the stable identifier.
+The book number is the stable identifier. A book *name*, though, can mean different books in different traditions, so which book a name means depends on the `book_names` parameter of `/quote`:
+
+- **`book_names=shared`** (the default): a name is read by the shared names in `biblebooks_fullname` / `biblebooks_abbr`, where every name means one book in every language. `1 Kings`, `I Regum`, `1 Re` and `1 Rois` are always book 11, never 1 Samuel. The shared names hold the one-to-one renamings as aliases (`Paralipomenon`, `Tobias`, `Ecclesiasticus`, `Apocalypse`), but not the shifted numbering: `3 Kings`, `III Regum`, `1 Esdras` and `2 Esdras` are no book. Where a language's own usage keeps the shifted numbering, the shared names follow it: Russian `3Царств` is book 11 and `1Царств` book 9.
+- **`book_names=edition`**: a name is read first as the requested edition names its books (`fullname`, then `abbrev` in its `*_idx` table), then by the shared names. Since migration 077 ([#302](https://github.com/BibleGet-I-O/endpoint/pull/302)) the DRB and VGCL indexes hold their printed names, so with DRB `1 Kings` is book 9 and `3 Kings` book 11, and with VGCL `I Regum` is book 9 and `III Regum` book 11. A modern name the edition does not use falls back to the shared names (`1 Samuel` in DRB is still book 9). With several editions, a name they give to different books is refused (`1 Kings` with DRB and NABRE).
+
+The sources of the printed names:
+- **DRB names:** drbo.org.
+- **DRB abbreviations:** the Catholic Encyclopedia's Douay forms.
+- **VGCL names and abbreviations:** the Clementine Vulgate Project's book list and file names, with the ordinal written first (`I Regum`).
+
+Migration 077's header lists every book. The other editions' indexes already held their printed names. Answers carry the edition's names in `book` and `bookabbrev`, so a DRB answer for 1 Samuel is headed `1 Kings`.
