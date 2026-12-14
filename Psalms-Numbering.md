@@ -88,6 +88,25 @@ By default `/quote` reads a psalm reference as a Hebrew number (`numbering=hebre
 
 Every Psalms row of `/quote` and `/search*` results, in every edition, carries `psalm_hebrew`: the Hebrew position as `"chapter:verse"`. For the VGCL request above, the rows carry `"23:1"`, `"23:2"` and so on. The conversion is `toHebrew()` in `src/Pipeline/Transform/PsalmNumbering.php`.
 
+## Citations copied from liturgical books
+
+Lectionaries print psalm numbers in forms a client must transform before querying, because `/quote` does not read them
+as written:
+
+| printed | by | what it means | send |
+|---------|----|---------------|------|
+| `Sal 113A (114), 1-2`, `Ps 113 A, 1-2` | CEI, *Ordo Lectionum Missae* | Vulgate 113 joins Hebrew 114 and 115; `A` is Hebrew 114, `B` is Hebrew 115, each with the Hebrew verse numbers | the Hebrew number with the same verses: `Sal114,1-2`, `Sal115,3-4` |
+| `Ps 113 B, 3-4`, `Ps 114, 1-2` (no Hebrew number) | *Ordo Lectionum Missae*, Latin lectionaries | a bare Vulgate number | the Hebrew number from the mapping table, or both numbers (`Ps114(116),1-2`) |
+| `Sal 147` (no verses) | CEI | Vulgate 147, which is Hebrew 147:12-20 only | `Sal147,12-20`; a bare `147` with no verses fetches all of Hebrew 147 |
+
+The letter is not read: in `Sal113B(115),3-4` the tokenizer takes `B` for the start of a book name, and the query
+fails. A Vulgate number where it equals the Hebrew one (1-8, 9 for Hebrew 9, 147 for Hebrew 147:12-20, 148-150) needs
+no transform.
+
+The [Liturgical Calendar API](https://github.com/Liturgical-Calendar/LiturgicalCalendarAPI) records lectionary
+citations in each language's own convention (bare Hebrew in English, `Salmo 113B (115)` in Italian, `Psalm 115 (113B)`
+in Dutch); its lectionary README lists them, with the number to send for each Bible edition.
+
 ## Impact on Client Applications
 
 Clients should:
