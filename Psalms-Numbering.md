@@ -100,7 +100,7 @@ as written:
 | `Sal 147` (no verses) | CEI | Vulgate 147, which is Hebrew 147:12-20 only | `Sal147,12-20`; a bare `147` with no verses fetches all of Hebrew 147 |
 
 The letter is not read: in `Sal113B(115),3-4` the tokenizer takes `B` for the start of a book name, and the query
-fails. A Vulgate number where it equals the Hebrew one (1-8, 9 for Hebrew 9, 147 for Hebrew 147:12-20, 148-150) needs
+fails. Reading lettered numbers as written is tracked in [#303](https://github.com/BibleGet-I-O/endpoint/issues/303). A Vulgate number where it equals the Hebrew one (1-8, 9 for Hebrew 9, 147 for Hebrew 147:12-20, 148-150) needs
 no transform.
 
 The [Liturgical Calendar API](https://github.com/Liturgical-Calendar/LiturgicalCalendarAPI) records lectionary
