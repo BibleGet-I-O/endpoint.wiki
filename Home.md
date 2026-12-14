@@ -21,6 +21,7 @@ Technical documentation for the BibleGet I/O API, focusing on the standardized d
 - [[Versification Differences]] -- Verses across chapter boundaries, printed out of order or split, per edition; snapshots and tests
 
 ### Reference
+- [[Citation Notation]] -- Colon notation (`Jn 3:16,18`) and comma notation (`Gv 3,16.18`): how the API detects and reads each, and the style guides behind them
 - [[Book Numbering]] -- The 1-73 book numbering system and section groupings
 - [[Stored Procedures]] -- Reusable routines for index generation and data maintenance
 - [[Migrations]] -- How the numbered PostgreSQL migrations are applied, and what 019-047 and 050 changed
