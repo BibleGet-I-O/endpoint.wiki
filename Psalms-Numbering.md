@@ -90,18 +90,44 @@ Every Psalms row of `/quote` and `/search*` results, in every edition, carries `
 
 ## Citations copied from liturgical books
 
-Lectionaries print psalm numbers in forms a client must transform before querying, because `/quote` does not read them
-as written:
+### Lettered psalms are read as written
+
+Lectionaries that number the Psalter by the Vulgate cite the halves of a psalm that one numbering splits and the other
+joins by a letter. `/quote` reads the letter as written ([#303](https://github.com/BibleGet-I-O/endpoint/issues/303)),
+with or without a space, in either case, and on either number of a two-number citation:
+
+| printed | by | read as (Hebrew) | VGCL / DRB |
+|---------|----|------------------|------------|
+| `Sal 113A (114), 1-2`, `Ps 113 A, 1-2` | CEI, *Ordo Lectionum Missae* | 114:1-2 | 113:1-2 |
+| `Sal 113B (115), 3-4`, `Ps 113 B, 3-4. 5-6` | CEI, *Ordo Lectionum Missae* | 115:3-4, 5-6 | 113:11-12, 13-14 |
+| `Psalm 115 (113B)` | Hebrew-first books (Dutch lectionary) | 115 | 113:9-26 |
+| `Ps 147 (147B), 12-13` | AELF (French lectionary) | 147:12-13 | 147:1-2 (VGCL), 147:12-13 (DRB) |
+| `Ps 147B` | | 147:12-20 | 147:1-9 (VGCL), 147:12-20 (DRB) |
+| `Ps 147A` | | 147:1-11 | 146:1-11 |
+| `Ps 9A`, `Ps 9B` | | 9, 10 | 9:1-21, 9:22-39 |
+
+- **The verses of a half are the Hebrew psalm's**: the *Ordo*'s `Ps 113 B, 3-4` is the USCCB's `Ps 115:3-4`. A whole
+  half of 147 is its span of verses.
+- **The same with `numbering=edition`**: a lettered number names one psalm in both numberings. In a range, only the
+  lettered end is read this way, and an unlettered end keeps the edition's own number (`Ps9B,3-22,1` in VGCL runs to
+  VGCL 22:1). A range may run from one half to the other (`Ps113A,1-113B,3`).
+- **Errors name the reference**: a letter on a psalm other than 9, 113 and 147 or on another book (`Ps21B`), a letter
+  other than A or B (`Ps9C`), a letter on both numbers (`9A (9C)`), a second number that is neither the half's Hebrew
+  nor its Vulgate number (`113B (114)`), and a verse outside the half (`9A,25`, `147A,15`).
+
+Deployments from before #303 do not read the letter: in `Sal113B(115),3-4` the tokenizer takes `B` for the start of a
+book name, and the query fails. A client that must also work with such a deployment can drop the letter and send the
+Hebrew number with the same verses (`Sal114,1-2`, `Sal115,3-4`, `Ps147,12-13`).
+
+### Bare Vulgate numbers still need a transform
 
 | printed | by | what it means | send |
 |---------|----|---------------|------|
-| `Sal 113A (114), 1-2`, `Ps 113 A, 1-2` | CEI, *Ordo Lectionum Missae* | Vulgate 113 joins Hebrew 114 and 115; `A` is Hebrew 114, `B` is Hebrew 115, each with the Hebrew verse numbers | the Hebrew number with the same verses: `Sal114,1-2`, `Sal115,3-4` |
-| `Ps 113 B, 3-4`, `Ps 114, 1-2` (no Hebrew number) | *Ordo Lectionum Missae*, Latin lectionaries | a bare Vulgate number | the Hebrew number from the mapping table, or both numbers (`Ps114(116),1-2`) |
-| `Sal 147` (no verses) | CEI | Vulgate 147, which is Hebrew 147:12-20 only | `Sal147,12-20`; a bare `147` with no verses fetches all of Hebrew 147 |
+| `Ps 114, 1-2` (no Hebrew number) | *Ordo Lectionum Missae*, Latin lectionaries | a bare Vulgate number, which `/quote` reads as Hebrew | the Hebrew number from the mapping table, or both numbers (`Ps114(116),1-2`) |
+| `Sal 147` (no verses, no letter) | CEI | Vulgate 147, which is Hebrew 147:12-20 only | `Sal147B` or `Sal147,12-20`; a bare `147` with no verses fetches all of Hebrew 147 |
 
-The letter is not read: in `Sal113B(115),3-4` the tokenizer takes `B` for the start of a book name, and the query
-fails. Reading lettered numbers as written is tracked in [#303](https://github.com/BibleGet-I-O/endpoint/issues/303). A Vulgate number where it equals the Hebrew one (1-8, 9 for Hebrew 9, 147 for Hebrew 147:12-20, 148-150) needs
-no transform.
+A Vulgate number where it equals the Hebrew one (1-8, 9 for Hebrew 9, 147 for Hebrew 147:12-20, 148-150) needs no
+transform.
 
 The [Liturgical Calendar API](https://github.com/Liturgical-Calendar/LiturgicalCalendarAPI) records lectionary
 citations in each language's own convention (bare Hebrew in English, `Salmo 113B (115)` in Italian, `Psalm 115 (113B)`
